@@ -1,6 +1,7 @@
 package bloomspace.view;
 
 import bloomspace.thread.PromoCountdownThread;
+import bloomspace.view.admin.LoginAdminFrame;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -52,6 +53,9 @@ public class MenuUtamaFrame extends JFrame {
 
     private PromoCountdownThread promoThread;
     private JLabel promoLabel;
+    private JPanel rightBtnsPanel;
+    private String loggedInName;
+    private String loggedInRole;
 
     // Data produk unggulan untuk preview beranda
     private static class FeaturedItem {
@@ -228,22 +232,58 @@ public class MenuUtamaFrame extends JFrame {
         nav.add(links, BorderLayout.CENTER);
 
         // Right: Action Buttons
-        JPanel rightBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 2));
-        rightBtns.setOpaque(false);
-
-        RoundedButton cartBtn = new RoundedButton("Keranjang", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 20);
-        cartBtn.setPreferredSize(new Dimension(112, 36));
-        cartBtn.addActionListener(e -> showInfoDialog("Keranjang Belanja", "Keranjang belanja Anda siap dihubungkan ke KeranjangFrame."));
-
-        RoundedButton adminBtn = new RoundedButton("Admin", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 20);
-        adminBtn.setPreferredSize(new Dimension(92, 36));
-        adminBtn.addActionListener(e -> showInfoDialog("Portal Admin", "Akses pengelola toko siap dihubungkan ke LoginAdminFrame."));
-
-        rightBtns.add(cartBtn);
-        rightBtns.add(adminBtn);
-        nav.add(rightBtns, BorderLayout.EAST);
+        rightBtnsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 2));
+        rightBtnsPanel.setOpaque(false);
+        refreshAuthButtons();
+        nav.add(rightBtnsPanel, BorderLayout.EAST);
 
         return nav;
+    }
+
+    public void setLoggedInUser(String displayName, String role) {
+        this.loggedInName = displayName;
+        this.loggedInRole = role;
+        refreshAuthButtons();
+    }
+
+    private void refreshAuthButtons() {
+        rightBtnsPanel.removeAll();
+
+        RoundedButton cartBtn = new RoundedButton("Keranjang", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 20);
+        cartBtn.setPreferredSize(new Dimension(108, 36));
+        cartBtn.addActionListener(e -> showInfoDialog("Keranjang Belanja", "Keranjang belanja Anda siap dihubungkan ke KeranjangFrame."));
+        rightBtnsPanel.add(cartBtn);
+
+        if (loggedInName == null) {
+            RoundedButton loginUserBtn = new RoundedButton("Masuk", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 20);
+            loginUserBtn.setPreferredSize(new Dimension(88, 36));
+            loginUserBtn.addActionListener(e -> new LoginFrame(LoginFrame.Role.USER, this).setVisible(true));
+
+            RoundedButton adminBtn = new RoundedButton("Admin", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 20);
+            adminBtn.setPreferredSize(new Dimension(88, 36));
+            adminBtn.addActionListener(e -> new LoginAdminFrame(this).setVisible(true));
+
+            rightBtnsPanel.add(loginUserBtn);
+            rightBtnsPanel.add(adminBtn);
+        } else {
+            JLabel greeting = new JLabel("Halo, " + loggedInName + " (" + ("ADMIN".equals(loggedInRole) ? "Admin" : "User") + ")");
+            greeting.setFont(FONT_BOLD_SM);
+            greeting.setForeground(ROSE_DEEP);
+
+            RoundedButton logoutBtn = new RoundedButton("Keluar", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 20);
+            logoutBtn.setPreferredSize(new Dimension(84, 36));
+            logoutBtn.addActionListener(e -> {
+                loggedInName = null;
+                loggedInRole = null;
+                refreshAuthButtons();
+            });
+
+            rightBtnsPanel.add(greeting);
+            rightBtnsPanel.add(logoutBtn);
+        }
+
+        rightBtnsPanel.revalidate();
+        rightBtnsPanel.repaint();
     }
 
     private JButton createNavLink(String text, boolean active, Runnable onClick) {
