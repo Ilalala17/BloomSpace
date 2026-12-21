@@ -55,7 +55,7 @@ public class MenuUtamaFrame extends JFrame {
     private static final Font FONT_BTN      = new Font("SansSerif", Font.BOLD, 13);
     private static final Font FONT_BADGE    = new Font("SansSerif", Font.BOLD, 10);
 
-    private static final NumberFormat RUPIAH = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
+    private static final NumberFormat RUPIAH = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
 
     private PromoCountdownThread promoThread;
     private JLabel promoLabel;
@@ -445,95 +445,127 @@ public class MenuUtamaFrame extends JFrame {
         row.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         row.add(createFeatureCard(
-            "✿",
+            "♡",
             "Buket Siap Pilih",
             "Langsung pilih buket favorit yang sudah dirangkai cantik dan siap dipesan kapan saja.",
             this::bukaKatalog
         ));
+        
         row.add(createFeatureCard(
-            "♡",
+            "♥",
             "Custom Bouquet",
             "Bebas pilih jenis bunga, warna pembungkus pastel, ukuran, serta kartu ucapan pribadimu.",
             this::bukaCustomBouquet
         ));
+        
         row.add(createFeatureCard(
-            "✦",
+            "%",
             "Promo Spesial Aktif",
             "Gunakan kode BLOOM15 untuk diskon 15% sebelum waktu promo berakhir di atas.",
-            () -> showInfoDialog("Promo BLOOM15", "Salin kode promo: BLOOM15\nPotongan 15% untuk pembelian buket favoritmu.")
-        ));
+            () -> showInfoDialog(
+            "Promo BLOOM15",
+            "Kode promo: BLOOM15\nDiskon 15% untuk pembelian buket."
+        )
+    ));
 
         return row;
     }
 
     private JPanel createFeatureCard(String symbol, String title, String desc, Runnable onClick) {
-        RoundedPanel card = new RoundedPanel(20, CARD_WHITE, CARD_WHITE, PINK_BORDER);
-        card.setLayout(new BorderLayout(16, 0));
-        card.setBorder(new EmptyBorder(20, 22, 20, 22));
-        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    RoundedPanel card = new RoundedPanel(20, CARD_WHITE, CARD_WHITE, PINK_BORDER);
+    card.setLayout(new BorderLayout(16, 0));
+    card.setBorder(new EmptyBorder(20, 22, 20, 22));
+    card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        // Icon circle
-        JPanel iconWrap = new JPanel(new GridBagLayout());
-        iconWrap.setOpaque(false);
-        JPanel circle = new JPanel(new GridBagLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(PINK_TINT);
-                g2.fill(new Ellipse2D.Double(0, 0, getWidth(), getHeight()));
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        circle.setOpaque(false);
-        circle.setPreferredSize(new Dimension(52, 52));
-        JLabel sym = new JLabel(symbol);
-        sym.setFont(new Font("SansSerif", Font.PLAIN, 22));
-        sym.setForeground(ROSE_DEEP);
-        circle.add(sym);
-        iconWrap.add(circle);
-        card.add(iconWrap, BorderLayout.WEST);
+    JPanel iconWrap = new JPanel(new GridBagLayout());
+    iconWrap.setOpaque(false);
 
-        // Text
-        JPanel textCol = new JPanel();
-        textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
-        textCol.setOpaque(false);
+    JPanel circle = new JPanel(new GridBagLayout()) {
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
+            g2.setColor(PINK_TINT);
+            g2.fill(new Ellipse2D.Double(0, 0, getWidth(), getHeight()));
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    };
 
-        JLabel t = new JLabel(title);
-        t.setFont(FONT_CARD_TTL);
-        t.setForeground(ROSE_DEEP);
+    circle.setOpaque(false);
+    circle.setPreferredSize(new Dimension(52, 52));
 
-        JLabel d = new JLabel("<html><div style='width:210px; line-height:1.4;'>" + desc + "</div></html>");
-        d.setFont(FONT_BODY_SM);
-        d.setForeground(TEXT_BODY);
+    JLabel sym = new JLabel(symbol);
+    sym.setFont(new Font("SansSerif", Font.BOLD, 17));
+    sym.setForeground(ROSE_DEEP);
+    circle.add(sym);
+    iconWrap.add(circle);
+    card.add(iconWrap, BorderLayout.WEST);
 
-        textCol.add(Box.createVerticalGlue());
-        textCol.add(t);
-        textCol.add(Box.createVerticalStrut(6));
-        textCol.add(d);
-        textCol.add(Box.createVerticalGlue());
-        card.add(textCol, BorderLayout.CENTER);
+    JPanel textCol = new JPanel();
+    textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
+    textCol.setOpaque(false);
 
-        card.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                card.setColors(new Color(255, 250, 252), new Color(255, 250, 252), ROSE_PRIMARY);
-            }
+    JLabel t = new JLabel(title);
+    t.setFont(FONT_CARD_TTL);
+    t.setForeground(ROSE_DEEP);
 
-            @Override
-            public void mouseExited(MouseEvent e) {
-                card.setColors(CARD_WHITE, CARD_WHITE, PINK_BORDER);
-            }
+    JLabel d = new JLabel(
+            "<html><div style='width:210px; line-height:1.4;'>"
+            + desc + "</div></html>"
+    );
+    d.setFont(FONT_BODY_SM);
+    d.setForeground(TEXT_BODY);
 
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                onClick.run();
-            }
-        });
+    textCol.add(Box.createVerticalGlue());
+    textCol.add(t);
+    textCol.add(Box.createVerticalStrut(6));
+    textCol.add(d);
+    textCol.add(Box.createVerticalGlue());
 
-        return card;
+    card.add(textCol, BorderLayout.CENTER);
+
+    // Pasang aksi klik pada seluruh isi kartu, bukan panel luarnya saja.
+    pasangKlikKeSemuaKomponen(card, onClick);
+
+    card.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            card.setColors(
+                    new Color(255, 250, 252),
+                    new Color(255, 250, 252),
+                    ROSE_PRIMARY
+            );
+        }
+
+        @Override
+        public void mouseExited(MouseEvent e) {
+            card.setColors(CARD_WHITE, CARD_WHITE, PINK_BORDER);
+        }
+    });
+
+    return card;
+}
+
+private void pasangKlikKeSemuaKomponen(Component komponen, Runnable aksi) {
+    komponen.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+    komponen.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseClicked(MouseEvent e) {
+            aksi.run();
+        }
+    });
+
+    if (komponen instanceof Container) {
+        for (Component anak : ((Container) komponen).getComponents()) {
+            pasangKlikKeSemuaKomponen(anak, aksi);
+        }
     }
+}
 
     // ================= 5. FEATURED BOUQUETS SECTION =================
     private JPanel createFeaturedSectionHeader() {

@@ -42,7 +42,9 @@ public final class TemaBloom {
     public static final Font FONT_BTN = new Font("SansSerif", Font.BOLD, 13);
     public static final Font FONT_PRICE = new Font("SansSerif", Font.BOLD, 17);
 
-    private static final NumberFormat RUPIAH = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
+    private static final NumberFormat RUPIAH =
+            NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
+
     private static final Map<String, Image> CACHE_GAMBAR = new HashMap<>();
 
     private TemaBloom() {
@@ -70,9 +72,11 @@ public final class TemaBloom {
                 BorderFactory.createLineBorder(PINK_BORDER, 1, true),
                 new EmptyBorder(7, 10, 7, 10)
         ));
+
         if (placeholder != null && !placeholder.isEmpty()) {
             field.setToolTipText(placeholder);
         }
+
         return field;
     }
 
@@ -80,16 +84,26 @@ public final class TemaBloom {
         if (path == null || path.isBlank()) {
             return null;
         }
+
         if (CACHE_GAMBAR.containsKey(path)) {
             return CACHE_GAMBAR.get(path);
         }
-        String[] kandidat = {path, "BloomSpace/" + path, "../" + path};
+
+        String[] kandidat = {
+                path,
+                "BloomSpace/" + path,
+                "../" + path
+        };
+
         Image gambar = null;
+
         for (String kandidatPath : kandidat) {
             File file = new File(kandidatPath);
+
             if (file.exists()) {
                 try {
                     gambar = ImageIO.read(file);
+
                     if (gambar != null) {
                         break;
                     }
@@ -98,6 +112,7 @@ public final class TemaBloom {
                 }
             }
         }
+
         CACHE_GAMBAR.put(path, gambar);
         return gambar;
     }
@@ -106,6 +121,7 @@ public final class TemaBloom {
         if (teks == null) {
             return "";
         }
+
         return teks.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
@@ -116,6 +132,7 @@ public final class TemaBloom {
         if (hex == null || hex.isBlank()) {
             return fallback;
         }
+
         try {
             return Color.decode(hex.startsWith("#") ? hex : "#" + hex);
         } catch (NumberFormatException e) {

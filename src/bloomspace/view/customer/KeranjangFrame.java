@@ -120,9 +120,12 @@ public class KeranjangFrame extends JFrame {
         });
         tombolCheckout = new TombolBulat("Checkout", TemaBloom.ROSE_PRIMARY,
                 TemaBloom.ROSE_HOVER, Color.WHITE, 20);
-        tombolCheckout.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "Halaman checkout belum tersedia pada versi ini.",
-                "Checkout", JOptionPane.INFORMATION_MESSAGE));
+        tombolCheckout.addActionListener(e -> {
+            if (!keranjang.isEmpty()) {
+                new CheckoutFrame().setVisible(true);
+                dispose();
+            }
+        });
         aksi.add(tombolKosongkan);
         aksi.add(tombolCheckout);
         footer.add(aksi, BorderLayout.EAST);
