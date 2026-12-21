@@ -1,7 +1,13 @@
 package bloomspace.view;
 
+import bloomspace.dao.BuketJadiDAO;
+import bloomspace.model.BuketJadi;
 import bloomspace.thread.PromoCountdownThread;
 import bloomspace.view.admin.LoginAdminFrame;
+import bloomspace.view.customer.CustomBouquetFrame;
+import bloomspace.view.customer.DetailProdukFrame;
+import bloomspace.view.customer.KatalogFrame;
+import bloomspace.view.customer.KeranjangFrame;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -226,8 +232,8 @@ public class MenuUtamaFrame extends JFrame {
         JPanel links = new JPanel(new FlowLayout(FlowLayout.CENTER, 24, 6));
         links.setOpaque(false);
         links.add(createNavLink("Beranda", true, () -> {}));
-        links.add(createNavLink("Katalog", false, () -> showInfoDialog("Katalog Buket", "Halaman katalog lengkap siap dihubungkan ke KatalogFrame.")));
-        links.add(createNavLink("Custom Buket", false, () -> showInfoDialog("Custom Bouquet", "Halaman perangkai buket custom siap dihubungkan ke CustomBouquetFrame.")));
+        links.add(createNavLink("Katalog", false, this::bukaKatalog));
+        links.add(createNavLink("Custom Buket", false, this::bukaCustomBouquet));
         links.add(createNavLink("Lacak Pesanan", false, () -> showInfoDialog("Lacak Pesanan", "Halaman pelacakan status pesanan siap dihubungkan ke TrackOrderFrame.")));
         nav.add(links, BorderLayout.CENTER);
 
@@ -251,7 +257,10 @@ public class MenuUtamaFrame extends JFrame {
 
         RoundedButton cartBtn = new RoundedButton("Keranjang", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 20);
         cartBtn.setPreferredSize(new Dimension(108, 36));
-        cartBtn.addActionListener(e -> showInfoDialog("Keranjang Belanja", "Keranjang belanja Anda siap dihubungkan ke KeranjangFrame."));
+        cartBtn.addActionListener(e -> {
+            new KeranjangFrame().setVisible(true);
+            dispose();
+        });
         rightBtnsPanel.add(cartBtn);
 
         if (loggedInName == null) {
@@ -350,11 +359,11 @@ public class MenuUtamaFrame extends JFrame {
 
         RoundedButton catalogBtn = new RoundedButton("Jelajahi Katalog  →", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 24);
         catalogBtn.setPreferredSize(new Dimension(182, 44));
-        catalogBtn.addActionListener(e -> showInfoDialog("Katalog Buket", "Menampilkan seluruh koleksi buket BloomSpace."));
+        catalogBtn.addActionListener(e -> bukaKatalog());
 
         RoundedButton customBtn = new RoundedButton("Buat Custom Buket", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 24);
         customBtn.setPreferredSize(new Dimension(172, 44));
-        customBtn.addActionListener(e -> showInfoDialog("Custom Bouquet", "Pilih bunga segar, warna wrapping, dan tulis kartu ucapan personal."));
+        customBtn.addActionListener(e -> bukaCustomBouquet());
 
         ctaRow.add(catalogBtn);
         ctaRow.add(customBtn);
@@ -439,13 +448,13 @@ public class MenuUtamaFrame extends JFrame {
             "✿",
             "Buket Siap Pilih",
             "Langsung pilih buket favorit yang sudah dirangkai cantik dan siap dipesan kapan saja.",
-            () -> showInfoDialog("Buket Siap Pilih", "Siap dihubungkan ke halaman KatalogFrame.")
+            this::bukaKatalog
         ));
         row.add(createFeatureCard(
             "♡",
             "Custom Bouquet",
             "Bebas pilih jenis bunga, warna pembungkus pastel, ukuran, serta kartu ucapan pribadimu.",
-            () -> showInfoDialog("Custom Bouquet", "Siap dihubungkan ke halaman CustomBouquetFrame.")
+            this::bukaCustomBouquet
         ));
         row.add(createFeatureCard(
             "✦",
@@ -552,7 +561,7 @@ public class MenuUtamaFrame extends JFrame {
 
         RoundedButton viewAll = new RoundedButton("Lihat Semua  →", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 20);
         viewAll.setPreferredSize(new Dimension(142, 36));
-        viewAll.addActionListener(e -> showInfoDialog("Semua Koleksi", "Menampilkan semua produk buket dari database."));
+        viewAll.addActionListener(e -> bukaKatalog());
 
         JPanel rightWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 10));
         rightWrap.setOpaque(false);
@@ -613,7 +622,7 @@ public class MenuUtamaFrame extends JFrame {
         RoundedButton detailBtn = new RoundedButton("Detail", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 16);
         detailBtn.setPreferredSize(new Dimension(78, 30));
         detailBtn.setFont(FONT_BOLD_SM);
-        detailBtn.addActionListener(e -> showProductPreview(item));
+        detailBtn.addActionListener(e -> bukaDetailBuket(item.nama));
 
         footer.add(price, BorderLayout.WEST);
         footer.add(detailBtn, BorderLayout.EAST);
@@ -678,7 +687,7 @@ public class MenuUtamaFrame extends JFrame {
         startCustom.setPreferredSize(new Dimension(224, 42));
         startCustom.setMaximumSize(new Dimension(224, 42));
         startCustom.setAlignmentX(Component.LEFT_ALIGNMENT);
-        startCustom.addActionListener(e -> showInfoDialog("Custom Bouquet", "Membuka halaman perangkai buket custom."));
+        startCustom.addActionListener(e -> bukaCustomBouquet());
 
         copy.add(Box.createVerticalGlue());
         copy.add(title);
@@ -735,6 +744,32 @@ public class MenuUtamaFrame extends JFrame {
         footer.add(left, BorderLayout.WEST);
         footer.add(right, BorderLayout.EAST);
         return footer;
+    }
+
+    // ================= NAVIGASI KE HALAMAN KATALOG & CUSTOM =================
+    private void bukaKatalog() {
+        new KatalogFrame().setVisible(true);
+        dispose();
+    }
+
+    private void bukaCustomBouquet() {
+        new CustomBouquetFrame().setVisible(true);
+        dispose();
+    }
+
+    private void bukaDetailBuket(String namaBuket) {
+        try {
+            BuketJadi buket = new BuketJadiDAO().findByNama(namaBuket);
+            if (buket != null) {
+                new DetailProdukFrame(buket.getIdBuket()).setVisible(true);
+                dispose();
+                return;
+            }
+        } catch (Exception e) {
+            showInfoDialog("Database", "Detail belum dapat dimuat dari database: " + e.getMessage());
+            return;
+        }
+        showInfoDialog("Detail Buket", "Data buket \"" + namaBuket + "\" belum tersedia di database.");
     }
 
     // ================= DIALOG PREVIEW =================

@@ -5,10 +5,7 @@ import bloomspace.view.MenuUtamaFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-/**
- * Titik masuk aplikasi BloomSpace.
- * Menjalankan MenuUtamaFrame (beranda soft pink) di Event Dispatch Thread (EDT).
- */
+
 public class Main {
 
     public static void main(String[] args) {

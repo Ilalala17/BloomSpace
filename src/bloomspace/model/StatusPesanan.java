@@ -1,9 +1,30 @@
 package bloomspace.model;
 
 /**
- * Daftar status yang mungkin dimiliki sebuah pesanan.
- * Nanti berisi lima tahap status dari pesanan dibuat hingga selesai
- * yang dipakai pada tabel pesanan dan riwayat_status_pesanan.
+ * Status siklus hidup sebuah pesanan pelanggan.
+ * Nilai enum disimpan dalam huruf kecil pada kolom status_pesanan
+ * dan dipakai pada proses checkout serta pelacakan pesanan.
  */
 public enum StatusPesanan {
+
+    MENUNGGU,
+    DIVERIFIKASI,
+    DIPROSES,
+    SELESAI,
+    DITOLAK;
+
+    public String keDatabase() {
+        return name().toLowerCase();
+    }
+
+    public static StatusPesanan dariDatabase(String nilai) {
+        if (nilai == null) {
+            return MENUNGGU;
+        }
+        try {
+            return StatusPesanan.valueOf(nilai.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return MENUNGGU;
+        }
+    }
 }
