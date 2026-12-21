@@ -3,6 +3,7 @@ package bloomspace.view.customer;
 import bloomspace.model.ItemKeranjang;
 import bloomspace.model.Keranjang;
 import bloomspace.util.SesiKeranjang;
+import bloomspace.util.SesiLogin;
 import bloomspace.view.component.BilahNavigasi;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.PanelGambar;
@@ -121,6 +122,9 @@ public class KeranjangFrame extends JFrame {
         tombolCheckout = new TombolBulat("Checkout", TemaBloom.ROSE_PRIMARY,
                 TemaBloom.ROSE_HOVER, Color.WHITE, 20);
         tombolCheckout.addActionListener(e -> {
+            if (!SesiLogin.wajibLogin(this, null, "melakukan checkout")) {
+                return;
+            }
             if (!keranjang.isEmpty()) {
                 new CheckoutFrame().setVisible(true);
                 dispose();

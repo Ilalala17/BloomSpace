@@ -12,6 +12,7 @@ import bloomspace.model.Pembungkus;
 import bloomspace.model.WarnaPembungkus;
 import bloomspace.util.FotoProduk;
 import bloomspace.util.SesiKeranjang;
+import bloomspace.util.SesiLogin;
 import bloomspace.view.component.BilahNavigasi;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.PanelGambar;
@@ -455,6 +456,9 @@ public class CustomBouquetFrame extends JFrame {
     }
 
     private void tambahKeKeranjang() {
+        if (!SesiLogin.wajibLogin(this, null, "memesan custom bouquet")) {
+            return;
+        }
         hitungUlang();
         if (buketCustom.getDetailBunga().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Pilih minimal satu bunga dan jumlahnya terlebih dahulu.",

@@ -1,18 +1,18 @@
 package bloomspace.view.component;
 
 import bloomspace.util.SesiKeranjang;
+import bloomspace.util.SesiLogin;
 import bloomspace.view.MenuUtamaFrame;
 import bloomspace.view.customer.CustomBouquetFrame;
 import bloomspace.view.customer.KatalogFrame;
 import bloomspace.view.customer.KeranjangFrame;
+import bloomspace.view.customer.TrackOrderFrame;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
@@ -77,6 +77,15 @@ public final class BilahNavigasi {
                 asal.dispose();
             }
         }));
+        menu.add(tombolNav("Lacak Pesanan", "track".equals(halamanAktif), () -> {
+            if (!"track".equals(halamanAktif)) {
+                if (!SesiLogin.wajibLogin(asal, null, "lacak pesanan")) {
+                    return;
+                }
+                new TrackOrderFrame().setVisible(true);
+                asal.dispose();
+            }
+        }));
         String labelKeranjang = "Keranjang";
         int jumlahDiKeranjang = SesiKeranjang.get().jumlahItem();
         if (jumlahDiKeranjang > 0) {
@@ -84,6 +93,9 @@ public final class BilahNavigasi {
         }
         menu.add(tombolNav(labelKeranjang, "keranjang".equals(halamanAktif), () -> {
             if (!"keranjang".equals(halamanAktif)) {
+                if (!SesiLogin.wajibLogin(asal, null, "keranjang belanja")) {
+                    return;
+                }
                 new KeranjangFrame().setVisible(true);
                 asal.dispose();
             }

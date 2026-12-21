@@ -1,5 +1,6 @@
 package bloomspace.view;
 
+import bloomspace.util.SesiLogin;
 import bloomspace.view.admin.DashboardAdminFrame;
 
 import javax.imageio.ImageIO;
@@ -456,6 +457,7 @@ public class LoginFrame extends JFrame {
             }
 
             String displayName = account[1];
+            SesiLogin.login(displayName, "USER");
             errorLabel.setText(" ");
             JOptionPane.showMessageDialog(
                 this,
@@ -476,6 +478,7 @@ public class LoginFrame extends JFrame {
             }
 
             String adminName = account[1];
+            SesiLogin.login(adminName, "ADMIN");
             errorLabel.setText(" ");
             new DashboardAdminFrame(adminName).setVisible(true);
             dispose();

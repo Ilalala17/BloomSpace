@@ -178,7 +178,10 @@ public class DashboardAdminFrame extends JFrame {
 
         RoundedButton quickAdd = new RoundedButton("+ Tambah Buket Baru", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 20);
         quickAdd.setPreferredSize(new Dimension(176, 40));
-        quickAdd.addActionListener(e -> showInfo("CRUD Katalog Buket", "Form tambah buket baru siap dihubungkan ke KelolaProdukFrame dan ProdukDAO."));
+        quickAdd.addActionListener(e -> {
+            new KelolaProdukFrame().setVisible(true);
+            dispose();
+        });
 
         JPanel rightWrap = new JPanel(new GridBagLayout());
         rightWrap.setOpaque(false);
@@ -259,40 +262,52 @@ public class DashboardAdminFrame extends JFrame {
             "BK",
             "Katalog Buket",
             "Tambah, ubah, dan hapus data buket siap pilih.",
-            () -> showInfo("Katalog Buket", "Halaman CRUD katalog buket siap dihubungkan ke KelolaProdukFrame.")
+            () -> {
+                new KelolaProdukFrame().setVisible(true);
+                dispose();
+            }
         ));
         grid.add(createMenuTile(
             "BG",
             "Jenis & Stok Bunga",
             "Kelola harga per tangkai, stok, dan status tersedia/habis.",
-            () -> showInfo("Jenis & Stok Bunga", "Halaman CRUD bunga siap dihubungkan ke KelolaBungaFrame.")
+            () -> {
+                new KelolaBungaFrame().setVisible(true);
+                dispose();
+            }
         ));
         grid.add(createMenuTile(
             "FT",
             "Upload & Edit Foto",
             "Unggah atau perbarui foto bunga maupun buket katalog.",
-            this::openPhotoChooser
+            () -> {
+                new KelolaProdukFrame().setVisible(true);
+                dispose();
+            }
         ));
         grid.add(createMenuTile(
             "PS",
             "Kelola Pesanan",
             "Tinjau pesanan masuk dan perbarui status pengerjaan.",
-            () -> showInfo("Kelola Pesanan", "Halaman pesanan siap dihubungkan ke KelolaPesananFrame.")
+            () -> {
+                new KelolaPesananFrame().setVisible(true);
+                dispose();
+            }
         ));
         grid.add(createMenuTile(
             "PR",
             "Kelola Promo",
             "Atur kode diskon, kuota, dan durasi promo aktif.",
-            () -> showInfo("Kelola Promo", "Halaman promo siap dihubungkan ke KelolaPromoFrame.")
+            () -> {
+                new KelolaPromoFrame().setVisible(true);
+                dispose();
+            }
         ));
         grid.add(createMenuTile(
             "LP",
             "Laporan & Stok",
             "Ringkasan ketersediaan produk dan aktivitas toko.",
-            () -> showInfo(
-                "Ringkasan Laporan",
-                "Total Katalog Buket : 20 produk\nTotal Jenis Bunga   : 13 varian (11 tersedia, 2 habis)\nPesanan Aktif       : 4 pesanan"
-            )
+            this::tampilkanLaporanStok
         ));
 
         return grid;
@@ -364,13 +379,37 @@ public class DashboardAdminFrame extends JFrame {
         return tile;
     }
 
-    private void openPhotoChooser() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Pilih Foto Bunga atau Buket");
-        int result = chooser.showOpenDialog(this);
-        if (result == JFileChooser.APPROVE_OPTION && chooser.getSelectedFile() != null) {
-            showInfo("Foto Dipilih", "File dipilih:\n" + chooser.getSelectedFile().getName() + "\nSiap disimpan ke folder Assets/.");
+    private void tampilkanLaporanStok() {
+        int totalBuket = 0;
+        int totalBunga = 0;
+        int bungaTersedia = 0;
+        int bungaHabis = 0;
+        int totalPesanan = 0;
+        String sumber = "Database MySQL";
+
+        try {
+            totalBuket = new bloomspace.dao.BuketJadiDAO().findAll().size();
+            java.util.List<bloomspace.model.Bunga> bungaList = new bloomspace.dao.BungaDAO().findAll();
+            totalBunga = bungaList.size();
+            for (bloomspace.model.Bunga b : bungaList) {
+                if (b.cekStok() > 0) bungaTersedia++; else bungaHabis++;
+            }
+            totalPesanan = new bloomspace.dao.PesananDAO().getAll("semua").size();
+        } catch (Exception e) {
+            sumber = "Data Demo (MySQL belum aktif)";
+            totalBuket = 5;
+            totalBunga = 6;
+            bungaTersedia = 5;
+            bungaHabis = 1;
+            totalPesanan = 3;
         }
+
+        showInfo("Ringkasan Laporan (" + sumber + ")",
+                "Total Katalog Buket : " + totalBuket + " produk\n"
+                + "Total Jenis Bunga   : " + totalBunga + " varian\n"
+                + "  - Tersedia        : " + bungaTersedia + "\n"
+                + "  - Habis           : " + bungaHabis + "\n"
+                + "Total Pesanan       : " + totalPesanan + " pesanan");
     }
 
     private JPanel createFooter() {

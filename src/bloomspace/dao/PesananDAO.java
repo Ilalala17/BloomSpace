@@ -4,6 +4,7 @@ import bloomspace.model.DetailPemilihanBunga;
 import bloomspace.model.ItemKeranjang;
 import bloomspace.model.Pembayaran;
 import bloomspace.model.Pesanan;
+import bloomspace.model.RiwayatStatusPesanan;
 import bloomspace.model.StatusPesanan;
 import bloomspace.model.User;
 import bloomspace.util.KoneksiDatabase;
@@ -14,6 +15,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,6 +56,15 @@ public class PesananDAO {
                 new DetailPesananDAO().insertAll(connection, idPesanan, pesanan.getDaftarDetail());
                 new PembayaranDAO().insert(connection, idPesanan, pembayaran);
                 insertMemilihBunga(connection, idPesanan, daftarItem);
+
+                RiwayatStatusPesanan awal = new RiwayatStatusPesanan(
+                        idPesanan,
+                        null,
+                        pesanan.getStatusPesanan(),
+                        pesanan.getTotalHarga(),
+                        "Pesanan berhasil dibuat oleh pelanggan."
+                );
+                new RiwayatStatusPesananDAO().insert(connection, awal);
 
                 connection.commit();
                 return idPesanan;
@@ -120,5 +131,188 @@ public class PesananDAO {
                 statement.executeUpdate();
             }
         }
+    }
+
+    // ================= FITUR ADMIN & TRACK ORDER (ORANG 4) =================
+
+    /** Ringkasan pesanan beserta info pelanggan untuk halaman Admin dan Track Order. */
+    public static class RingkasanPesanan {
+        private final Pesanan pesanan;
+        private final String namaUser;
+        private final String noHp;
+        private final String email;
+
+        public RingkasanPesanan(Pesanan pesanan, String namaUser, String noHp, String email) {
+            this.pesanan = pesanan;
+            this.namaUser = namaUser;
+            this.noHp = noHp;
+            this.email = email;
+        }
+
+        public Pesanan getPesanan() {
+            return pesanan;
+        }
+
+        public String getNamaUser() {
+            return namaUser != null ? namaUser : "-";
+        }
+
+        public String getNoHp() {
+            return noHp != null ? noHp : "-";
+        }
+
+        public String getEmail() {
+            return email != null ? email : "-";
+        }
+    }
+
+    public List<RingkasanPesanan> getAll(String filterStatus) throws SQLException {
+        List<RingkasanPesanan> hasil = new ArrayList<>();
+        boolean pakaiFilter = filterStatus != null && !filterStatus.isBlank()
+                && !"semua".equalsIgnoreCase(filterStatus);
+
+        String sql = "SELECT p.id_pesanan, p.id_user, p.tanggal_pesan, p.kategori_pesanan, "
+                + "p.total_harga, p.status_pesanan, p.catatan, "
+                + "u.nama_user, u.no_hp, u.email, "
+                + "pb.metode_pembayaran "
+                + "FROM pesanan p "
+                + "JOIN user u ON u.id_user = p.id_user "
+                + "LEFT JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan "
+                + (pakaiFilter ? "WHERE LOWER(p.status_pesanan) = LOWER(?) " : "")
+                + "ORDER BY p.tanggal_pesan DESC, p.id_pesanan DESC";
+
+        try (Connection conn = KoneksiDatabase.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (pakaiFilter) {
+                ps.setString(1, filterStatus);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    hasil.add(mapRingkasan(rs));
+                }
+            }
+        }
+        return hasil;
+    }
+
+    public RingkasanPesanan findById(int idPesanan) throws SQLException {
+        String sql = "SELECT p.id_pesanan, p.id_user, p.tanggal_pesan, p.kategori_pesanan, "
+                + "p.total_harga, p.status_pesanan, p.catatan, "
+                + "u.nama_user, u.no_hp, u.email, "
+                + "pb.metode_pembayaran "
+                + "FROM pesanan p "
+                + "JOIN user u ON u.id_user = p.id_user "
+                + "LEFT JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan "
+                + "WHERE p.id_pesanan = ? LIMIT 1";
+
+        try (Connection conn = KoneksiDatabase.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idPesanan);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapRingkasan(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    public RingkasanPesanan findForTrack(int idPesanan, String noHp) throws SQLException {
+        String sql = "SELECT p.id_pesanan, p.id_user, p.tanggal_pesan, p.kategori_pesanan, "
+                + "p.total_harga, p.status_pesanan, p.catatan, "
+                + "u.nama_user, u.no_hp, u.email, "
+                + "pb.metode_pembayaran "
+                + "FROM pesanan p "
+                + "JOIN user u ON u.id_user = p.id_user "
+                + "LEFT JOIN pembayaran pb ON pb.id_pesanan = p.id_pesanan "
+                + "WHERE p.id_pesanan = ? AND TRIM(COALESCE(u.no_hp, '')) = TRIM(?) LIMIT 1";
+
+        try (Connection conn = KoneksiDatabase.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idPesanan);
+            ps.setString(2, noHp != null ? noHp : "");
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapRingkasan(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Memperbarui status pesanan sekaligus mencatat riwayat perubahan status
+     * ke tabel `riwayat_pesanan` dalam satu transaksi JDBC.
+     */
+    public boolean updateStatus(int idPesanan, StatusPesanan statusBaru, String keterangan) throws SQLException {
+        if (statusBaru == null) {
+            throw new SQLException("Status baru tidak boleh kosong.");
+        }
+        try (Connection conn = KoneksiDatabase.getConnection()) {
+            boolean autoCommitAwal = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                String statusLama = null;
+                double totalHarga = 0;
+
+                String sqlCek = "SELECT status_pesanan, total_harga FROM pesanan WHERE id_pesanan = ?";
+                try (PreparedStatement ps = conn.prepareStatement(sqlCek)) {
+                    ps.setInt(1, idPesanan);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+                        statusLama = rs.getString("status_pesanan");
+                        totalHarga = rs.getDouble("total_harga");
+                    }
+                }
+
+                String statusDb = statusBaru.keDatabase();
+                String sqlUpdate = "UPDATE pesanan SET status_pesanan = ? WHERE id_pesanan = ?";
+                try (PreparedStatement ps = conn.prepareStatement(sqlUpdate)) {
+                    ps.setString(1, statusDb);
+                    ps.setInt(2, idPesanan);
+                    ps.executeUpdate();
+                }
+
+                String ketFinal = (keterangan == null || keterangan.isBlank())
+                        ? "Status diperbarui oleh admin menjadi " + statusDb + "."
+                        : keterangan.trim();
+
+                RiwayatStatusPesanan riwayat = new RiwayatStatusPesanan(
+                        idPesanan, statusLama, statusDb, totalHarga, ketFinal
+                );
+                new RiwayatStatusPesananDAO().insert(conn, riwayat);
+
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(autoCommitAwal);
+            }
+        }
+    }
+
+    private RingkasanPesanan mapRingkasan(ResultSet rs) throws SQLException {
+        Pesanan p = new Pesanan();
+        p.setIdPesanan(rs.getInt("id_pesanan"));
+        p.setIdUser(rs.getInt("id_user"));
+        Timestamp ts = rs.getTimestamp("tanggal_pesan");
+        p.setTanggalPesanan(ts != null ? new Date(ts.getTime()) : null);
+        p.setKategoriPesanan(rs.getString("kategori_pesanan"));
+        p.setTotalHarga(rs.getDouble("total_harga"));
+        p.setStatusPesanan(rs.getString("status_pesanan"));
+        p.setCatatan(rs.getString("catatan"));
+        p.setMetodePembayaran(rs.getString("metode_pembayaran"));
+
+        return new RingkasanPesanan(
+                p,
+                rs.getString("nama_user"),
+                rs.getString("no_hp"),
+                rs.getString("email")
+        );
     }
 }

@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -59,6 +60,49 @@ public class BuketJadiDAO {
             }
         }
         return null;
+    }
+
+    public int insert(BuketJadi buket) throws SQLException {
+        String sql = "INSERT INTO buket_jadi (nama_buket, deskripsi, harga, stok) VALUES (?, ?, ?, ?)";
+        try (Connection connection = KoneksiDatabase.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, buket.getNamaBuket());
+            statement.setString(2, buket.getDeskripsi());
+            statement.setDouble(3, buket.getHarga());
+            statement.setInt(4, buket.cekStok());
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    int id = keys.getInt(1);
+                    buket.setIdBuket(id);
+                    return id;
+                }
+            }
+        }
+        throw new SQLException("Gagal menambahkan buket.");
+    }
+
+    public boolean update(BuketJadi buket) throws SQLException {
+        String sql = "UPDATE buket_jadi SET nama_buket = ?, deskripsi = ?, harga = ?, stok = ? "
+                + "WHERE id_buket = ?";
+        try (Connection connection = KoneksiDatabase.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, buket.getNamaBuket());
+            statement.setString(2, buket.getDeskripsi());
+            statement.setDouble(3, buket.getHarga());
+            statement.setInt(4, buket.cekStok());
+            statement.setInt(5, buket.getIdBuket());
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public boolean delete(int idBuket) throws SQLException {
+        String sql = "DELETE FROM buket_jadi WHERE id_buket = ?";
+        try (Connection connection = KoneksiDatabase.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idBuket);
+            return statement.executeUpdate() > 0;
+        }
     }
 
     private BuketJadi map(ResultSet resultSet) throws SQLException {

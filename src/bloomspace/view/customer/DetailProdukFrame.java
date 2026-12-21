@@ -5,6 +5,7 @@ import bloomspace.model.BuketJadi;
 import bloomspace.model.ItemKeranjang;
 import bloomspace.util.FotoProduk;
 import bloomspace.util.SesiKeranjang;
+import bloomspace.util.SesiLogin;
 import bloomspace.view.component.BilahNavigasi;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.PanelGambar;
@@ -203,6 +204,9 @@ public class DetailProdukFrame extends JFrame {
     }
 
     private void tambahKeKeranjang(BuketJadi buket) {
+        if (!SesiLogin.wajibLogin(this, null, "memesan buket")) {
+            return;
+        }
         if (buket.cekStok() <= 0) {
             JOptionPane.showMessageDialog(this, "Stok buket ini sedang habis.",
                     "Stok Habis", JOptionPane.WARNING_MESSAGE);
