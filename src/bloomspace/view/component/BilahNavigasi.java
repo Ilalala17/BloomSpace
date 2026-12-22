@@ -3,6 +3,7 @@ package bloomspace.view.component;
 import bloomspace.util.SesiKeranjang;
 import bloomspace.util.SesiLogin;
 import bloomspace.view.MenuUtamaFrame;
+import bloomspace.view.customer.ChatAdminFrame;
 import bloomspace.view.customer.CustomBouquetFrame;
 import bloomspace.view.customer.KatalogFrame;
 import bloomspace.view.customer.KeranjangFrame;
@@ -83,6 +84,15 @@ public final class BilahNavigasi {
                     return;
                 }
                 new TrackOrderFrame().setVisible(true);
+                asal.dispose();
+            }
+        }));
+        menu.add(tombolNav("Chat", "chat".equals(halamanAktif), () -> {
+            if (!"chat".equals(halamanAktif)) {
+                if (!SesiLogin.wajibLogin(asal, null, "chat admin")) {
+                    return;
+                }
+                new ChatAdminFrame().setVisible(true);
                 asal.dispose();
             }
         }));

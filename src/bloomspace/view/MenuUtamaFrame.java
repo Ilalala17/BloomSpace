@@ -7,6 +7,7 @@ import bloomspace.model.Promo;
 import bloomspace.thread.PromoCountdownThread;
 import bloomspace.util.SesiLogin;
 import bloomspace.view.admin.LoginAdminFrame;
+import bloomspace.view.customer.ChatAdminFrame;
 import bloomspace.view.customer.CustomBouquetFrame;
 import bloomspace.view.customer.DetailProdukFrame;
 import bloomspace.view.customer.KatalogFrame;
@@ -346,6 +347,13 @@ public class MenuUtamaFrame extends JFrame {
                 return;
             }
             new TrackOrderFrame().setVisible(true);
+            dispose();
+        }));
+        links.add(createNavLink("Chat Admin", false, () -> {
+            if (!SesiLogin.wajibLogin(this, this, "chat admin")) {
+                return;
+            }
+            new ChatAdminFrame().setVisible(true);
             dispose();
         }));
         nav.add(links, BorderLayout.CENTER);

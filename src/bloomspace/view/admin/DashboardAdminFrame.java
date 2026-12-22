@@ -132,6 +132,13 @@ public class DashboardAdminFrame extends JFrame {
         roleBadge.setForeground(ROSE_DEEP);
         roleBadge.setBorder(new EmptyBorder(7, 10, 7, 10));
 
+        RoundedButton chatBtn = new RoundedButton("Chat Masuk", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 18);
+        chatBtn.setPreferredSize(new Dimension(112, 34));
+        chatBtn.addActionListener(e -> {
+            new KelolaChatFrame().setVisible(true);
+            dispose();
+        });
+
         RoundedButton homeBtn = new RoundedButton("Beranda Toko", CARD_WHITE, PINK_TINT, ROSE_DEEP, PINK_BORDER, 18);
         homeBtn.setPreferredSize(new Dimension(118, 34));
         homeBtn.addActionListener(e -> new MenuUtamaFrame().setVisible(true));
@@ -144,6 +151,7 @@ public class DashboardAdminFrame extends JFrame {
         });
 
         right.add(roleBadge);
+        right.add(chatBtn);
         right.add(homeBtn);
         right.add(logoutBtn);
         bar.add(right, BorderLayout.EAST);
