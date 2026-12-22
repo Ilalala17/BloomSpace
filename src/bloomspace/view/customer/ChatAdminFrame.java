@@ -341,7 +341,7 @@ public class ChatAdminFrame extends JFrame {
         JLabel sender = TemaBloom.buatLabel(saya ? "Kamu" : "Admin Florist",
                 TemaBloom.FONT_SMALL, TemaBloom.ROSE_PRIMARY);
         JLabel teks = TemaBloom.buatLabel(
-                "<html><div style='width:340px;'>" + TemaBloom.escapeHtml(m.getIsiPesan()) + "</div></html>",
+                "<html><div style='width:360px; padding-right:6px;'>" + TemaBloom.escapeHtml(m.getIsiPesan()) + "</div></html>",
                 TemaBloom.FONT_BODY, TemaBloom.TEXT_BODY);
         JLabel waktu = TemaBloom.buatLabel(m.getWaktuKirim().format(FMT_WAKTU),
                 new Font("SansSerif", Font.PLAIN, 10), TemaBloom.TEXT_MUTED);

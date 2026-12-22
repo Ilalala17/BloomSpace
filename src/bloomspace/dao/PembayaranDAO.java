@@ -44,4 +44,15 @@ public class PembayaranDAO {
             }
         }
     }
+
+    /** Menandai pembayaran pesanan sudah diverifikasi oleh admin. */
+    public boolean verifikasiPembayaran(int idPesanan) throws SQLException {
+        String sql = "UPDATE pembayaran SET status_pembayaran = 'lunas', tanggal_bayar = NOW() "
+                + "WHERE id_pesanan = ?";
+        try (Connection conn = bloomspace.util.KoneksiDatabase.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idPesanan);
+            return ps.executeUpdate() > 0;
+        }
+    }
 }

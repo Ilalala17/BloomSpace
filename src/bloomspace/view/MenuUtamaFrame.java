@@ -233,7 +233,7 @@ public class MenuUtamaFrame extends JFrame {
         try {
             promoAktif = new PromoDAO().findAktif();
         } catch (Exception ignored) {
-            promoAktif = null;
+            promoAktif = bloomspace.util.PromoDemoStore.findAktif();
         }
 
         if (promoAktif != null && !promoAktif.isHabis()) {

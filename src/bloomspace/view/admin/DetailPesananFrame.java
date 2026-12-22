@@ -1,11 +1,13 @@
 package bloomspace.view.admin;
 
+import bloomspace.dao.PembayaranDAO;
 import bloomspace.dao.PesananDAO;
 import bloomspace.dao.PesananDAO.RingkasanPesanan;
 import bloomspace.dao.RiwayatStatusPesananDAO;
 import bloomspace.model.Pesanan;
 import bloomspace.model.RiwayatStatusPesanan;
 import bloomspace.model.StatusPesanan;
+import bloomspace.util.PesananDemoStore;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.TemaBloom;
 import bloomspace.view.component.TombolBulat;
@@ -192,6 +194,13 @@ public class DetailPesananFrame extends JFrame {
         simpanBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
         simpanBtn.addActionListener(e -> simpanStatusBaru());
 
+        TombolBulat verifBtn = new TombolBulat("Konfirmasi Pembayaran", TemaBloom.GREEN_BG, new Color(200, 232, 210),
+                TemaBloom.GREEN_FG, TemaBloom.PINK_BORDER, 18);
+        verifBtn.setPreferredSize(new Dimension(220, 38));
+        verifBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        verifBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+        verifBtn.addActionListener(e -> konfirmasiPembayaran());
+
         formCard.add(lblStatus);
         formCard.add(Box.createVerticalStrut(4));
         formCard.add(statusCombo);
@@ -199,8 +208,10 @@ public class DetailPesananFrame extends JFrame {
         formCard.add(lblKet);
         formCard.add(Box.createVerticalStrut(4));
         formCard.add(ketScroll);
-        formCard.add(Box.createVerticalStrut(14));
+        formCard.add(Box.createVerticalStrut(12));
         formCard.add(simpanBtn);
+        formCard.add(Box.createVerticalStrut(8));
+        formCard.add(verifBtn);
 
         col.add(infoCard);
         col.add(Box.createVerticalStrut(16));
@@ -261,10 +272,10 @@ public class DetailPesananFrame extends JFrame {
             try {
                 list = riwayatDAO.getByPesanan(ringkasan.getPesanan().getIdPesanan());
             } catch (SQLException e) {
-                list = demoRiwayat;
+                list = PesananDemoStore.getRiwayat(ringkasan.getPesanan().getIdPesanan());
             }
         } else {
-            list = demoRiwayat;
+            list = PesananDemoStore.getRiwayat(ringkasan.getPesanan().getIdPesanan());
         }
 
         if (list.isEmpty()) {
@@ -332,10 +343,7 @@ public class DetailPesananFrame extends JFrame {
                 return;
             }
         } else {
-            RiwayatStatusPesanan r = new RiwayatStatusPesanan(
-                    p.getIdPesanan(), statusLama, statusBaru.keDatabase(), p.getTotalHarga(), ket);
-            r.setWaktuPerubahan(LocalDateTime.now());
-            demoRiwayat.add(r);
+            PesananDemoStore.updateStatus(p.getIdPesanan(), statusBaru, ket);
         }
 
         p.setStatusPesanan(statusBaru.keDatabase());
@@ -349,6 +357,34 @@ public class DetailPesananFrame extends JFrame {
         JOptionPane.showMessageDialog(this,
                 "Status pesanan #" + p.getIdPesanan() + " berhasil diperbarui & riwayat tercatat.",
                 "BloomSpace Admin", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void konfirmasiPembayaran() {
+        Pesanan p = ringkasan.getPesanan();
+        String ket = "Pembayaran telah diverifikasi & dikonfirmasi oleh admin.";
+        if (modeDatabase) {
+            try {
+                new PembayaranDAO().verifikasiPembayaran(p.getIdPesanan());
+                pesananDAO.updateStatus(p.getIdPesanan(), StatusPesanan.DIVERIFIKASI, ket);
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(this,
+                        "Gagal mengonfirmasi pembayaran: " + e.getMessage(),
+                        "Error Database", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        } else {
+            PesananDemoStore.updateStatus(p.getIdPesanan(), StatusPesanan.DIVERIFIKASI, ket);
+        }
+        p.setStatusPesanan(StatusPesanan.DIVERIFIKASI.keDatabase());
+        statusCombo.setSelectedItem(StatusPesanan.DIVERIFIKASI);
+        statusBadgeLabel.setText(formatLabelStatus(p.getStatusPesanan()));
+        muatRiwayat();
+        if (onStatusUpdated != null) {
+            onStatusUpdated.run();
+        }
+        JOptionPane.showMessageDialog(this,
+                "Pembayaran pesanan #" + p.getIdPesanan() + " berhasil dikonfirmasi!",
+                "Konfirmasi Pembayaran", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private static String formatLabelStatus(String statusDb) {

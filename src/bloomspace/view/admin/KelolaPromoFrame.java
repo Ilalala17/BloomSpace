@@ -3,6 +3,7 @@ package bloomspace.view.admin;
 import bloomspace.dao.PromoDAO;
 import bloomspace.model.Promo;
 import bloomspace.thread.PromoCountdownThread;
+import bloomspace.util.PromoDemoStore;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.TemaBloom;
 import bloomspace.view.component.TombolBulat;
@@ -37,11 +38,10 @@ public class KelolaPromoFrame extends JFrame {
     private final PromoDAO promoDAO = new PromoDAO();
     private final List<Promo> daftarPromo = new ArrayList<>();
     private final Map<Integer, PromoCountdownThread> threadsCountdown = new HashMap<>();
-    private final List<Promo> dataDemo = buatDataDemo();
+    private final List<Promo> dataDemo = PromoDemoStore.getAll();
 
     private boolean modeDatabase = true;
     private int selectedPromoId = -1;
-    private int nextDemoId = 100;
 
     private JLabel infoModeLabel;
     private JLabel liveBannerLabel;
@@ -445,6 +445,8 @@ public class KelolaPromoFrame extends JFrame {
             } catch (SQLException ignored) {
                 // Tetap tampilkan status Promo Habis di UI
             }
+        } else {
+            PromoDemoStore.tandaiHabis(p.getIdPromo());
         }
         segarkanKolomCountdown();
     }
@@ -577,7 +579,7 @@ public class KelolaPromoFrame extends JFrame {
                 tampilkanPesan("Gagal menambahkan promo: " + e.getMessage());
             }
         } else {
-            p.setIdPromo(nextDemoId++);
+            p.setIdPromo(PromoDemoStore.nextId());
             dataDemo.add(0, p);
             muatDataPromo();
             resetForm();

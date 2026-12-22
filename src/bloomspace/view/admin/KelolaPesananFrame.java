@@ -4,6 +4,7 @@ import bloomspace.dao.PesananDAO;
 import bloomspace.dao.PesananDAO.RingkasanPesanan;
 import bloomspace.model.Pesanan;
 import bloomspace.model.StatusPesanan;
+import bloomspace.util.PesananDemoStore;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.TemaBloom;
 import bloomspace.view.component.TombolBulat;
@@ -211,13 +212,8 @@ public class KelolaPesananFrame extends JFrame {
             infoModeLabel.setText("Terhubung ke database MySQL (" + daftarPesanan.size() + " pesanan ditampilkan).");
         } catch (SQLException e) {
             modeDatabase = false;
-            for (RingkasanPesanan rp : dataDemo) {
-                if ("semua".equalsIgnoreCase(filter)
-                        || filter.equalsIgnoreCase(rp.getPesanan().getStatusPesanan())) {
-                    daftarPesanan.add(rp);
-                }
-            }
-            infoModeLabel.setText("Mode demo (MySQL belum aktif) - double click pesanan untuk lihat & ubah status.");
+            daftarPesanan.addAll(PesananDemoStore.getAll(filter));
+            infoModeLabel.setText("Mode demo (MySQL belum aktif) - sinkron dengan Track Order Customer.");
         }
 
         tableModel.setRowCount(0);

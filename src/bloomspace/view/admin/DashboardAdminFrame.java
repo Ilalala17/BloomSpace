@@ -199,17 +199,47 @@ public class DashboardAdminFrame extends JFrame {
         return banner;
     }
 
-    // ================= STATS ROW (4 KPI CARDS) =================
+    // ================= STATS ROW (4 KPI CARDS - LIVE FROM DB/DEMO) =================
     private JPanel createStatsRow() {
         JPanel row = new JPanel(new GridLayout(1, 4, 18, 0));
         row.setOpaque(false);
         row.setMaximumSize(new Dimension(1076, 102));
         row.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        row.add(createStatCard("Total Buket", "20", "Produk siap pilih di katalog"));
-        row.add(createStatCard("Jenis Bunga", "13", "Varian bunga custom bouquet"));
-        row.add(createStatCard("Bunga Tersedia", "11", "2 varian stok hampir habis"));
-        row.add(createStatCard("Pesanan Aktif", "4", "Menunggu konfirmasi admin"));
+        int totalBuket = 5;
+        int totalBunga = 6;
+        int bungaTersedia = 5;
+        int bungaHabis = 1;
+        int pesananAktif = 0;
+
+        try {
+            totalBuket = new bloomspace.dao.BuketJadiDAO().findAll().size();
+            java.util.List<bloomspace.model.Bunga> listBunga = new bloomspace.dao.BungaDAO().findAll();
+            totalBunga = listBunga.size();
+            bungaTersedia = 0;
+            bungaHabis = 0;
+            for (bloomspace.model.Bunga b : listBunga) {
+                if (b.cekStok() > 0) bungaTersedia++; else bungaHabis++;
+            }
+            for (bloomspace.dao.PesananDAO.RingkasanPesanan rp : new bloomspace.dao.PesananDAO().getAll("semua")) {
+                String st = rp.getPesanan().getStatusPesanan();
+                if (!"selesai".equalsIgnoreCase(st) && !"ditolak".equalsIgnoreCase(st)) {
+                    pesananAktif++;
+                }
+            }
+        } catch (Exception e) {
+            for (bloomspace.dao.PesananDAO.RingkasanPesanan rp : bloomspace.util.PesananDemoStore.getAll("semua")) {
+                String st = rp.getPesanan().getStatusPesanan();
+                if (!"selesai".equalsIgnoreCase(st) && !"ditolak".equalsIgnoreCase(st)) {
+                    pesananAktif++;
+                }
+            }
+        }
+
+        row.add(createStatCard("Total Buket", String.valueOf(totalBuket), "Produk siap pilih di katalog"));
+        row.add(createStatCard("Jenis Bunga", String.valueOf(totalBunga), "Varian bunga custom bouquet"));
+        row.add(createStatCard("Bunga Tersedia", String.valueOf(bungaTersedia), bungaHabis + " varian stok habis"));
+        row.add(createStatCard("Pesanan Aktif", String.valueOf(pesananAktif), "Perlu diproses / dikonfirmasi"));
         return row;
     }
 

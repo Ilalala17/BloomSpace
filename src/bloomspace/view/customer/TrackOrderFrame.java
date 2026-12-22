@@ -6,6 +6,7 @@ import bloomspace.dao.RiwayatStatusPesananDAO;
 import bloomspace.model.Pesanan;
 import bloomspace.model.RiwayatStatusPesanan;
 import bloomspace.model.StatusPesanan;
+import bloomspace.util.PesananDemoStore;
 import bloomspace.view.component.BilahNavigasi;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.TemaBloom;
@@ -213,10 +214,10 @@ public class TrackOrderFrame extends JFrame {
             infoModeLabel.setText("Terhubung ke database MySQL.");
         } catch (SQLException e) {
             pakaiDemo = true;
-            infoModeLabel.setText("Mode demo (MySQL belum aktif) - menampilkan data contoh untuk pengujian.");
-            if (idPesanan == 1001 && "081234567890".equals(noHp)) {
-                hasil = buatDemoPesanan1001();
-                riwayat = buatDemoRiwayat1001();
+            infoModeLabel.setText("Mode demo (MySQL belum aktif) - sinkron dengan status dari Admin.");
+            hasil = PesananDemoStore.findForTrack(idPesanan, noHp);
+            if (hasil != null) {
+                riwayat = PesananDemoStore.getRiwayat(idPesanan);
             }
         }
 
