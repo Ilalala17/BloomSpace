@@ -216,13 +216,21 @@ public class MenuUtamaFrame extends JFrame {
     }
 
     private void muatPromoBeranda() {
-        // Jika promo sudah pernah diklaim di sesi ini, lanjutkan countdown dari waktu selesai asli (tidak reset!)
-        if (promoSudahDiklaim && claimedSelesaiAt != null) {
+        java.util.List<Promo> semuaAktif = ambilSemuaPromoAktif();
+        if (!semuaAktif.isEmpty()) {
+            promoAktif = semuaAktif.get(0);
+        }
+
+        // Jika promo sudah pernah diklaim di sesi ini, lanjutkan countdown dari waktu selesai asli
+        if (promoSudahDiklaim && claimedSelesaiAt != null && SesiLogin.getPromoDiklaim() != null) {
             long sisa = Math.max(0, java.time.Duration.between(java.time.LocalDateTime.now(), claimedSelesaiAt).getSeconds());
-            claimPromoBtn.setVisible(false);
+            claimPromoBtn.setText("Pilih Promo");
+            claimPromoBtn.setVisible(true);
             String prefix = claimedNama + " (" + claimedKode + ") aktif! Berakhir dalam ";
             String expired = claimedNama + " (" + claimedKode + ")  |  Promo Habis";
             if (sisa <= 0) {
+                SesiLogin.clearPromoDiklaim();
+                promoSudahDiklaim = false;
                 promoLabel.setText(expired);
                 return;
             }
@@ -230,22 +238,39 @@ public class MenuUtamaFrame extends JFrame {
             return;
         }
 
-        try {
-            promoAktif = new PromoDAO().findAktif();
-        } catch (Exception ignored) {
-            promoAktif = bloomspace.util.PromoDemoStore.findAktif();
-        }
-
-        if (promoAktif != null && !promoAktif.isHabis()) {
+        claimPromoBtn.setText("Klaim Promo");
+        claimPromoBtn.setVisible(true);
+        if (semuaAktif.size() > 1) {
+            promoLabel.setText(semuaAktif.size() + " Promo Aktif tersedia (terbaru: "
+                    + semuaAktif.get(0).getKodePromo() + ")  |  Klik Klaim Promo untuk pilih!");
+        } else if (promoAktif != null && !promoAktif.isHabis()) {
             String teksDiskon = "nominal".equalsIgnoreCase(promoAktif.getJenisDiskon())
                     ? formatRupiah((int) promoAktif.getNilaiDiskon())
                     : ((long) promoAktif.getNilaiDiskon()) + "%";
             promoLabel.setText(promoAktif.getNamaPromo() + "  |  Diskon " + teksDiskon
                     + " kode " + promoAktif.getKodePromo() + "  |  Klaim untuk mulai countdown!");
-            claimPromoBtn.setVisible(true);
         } else {
-            promoLabel.setText("Promo Musim Bunga  |  Diskon 15% kode BLOOM15  |  Klaim untuk mulai countdown!");
-            claimPromoBtn.setVisible(true);
+            promoLabel.setText("Belum ada promo aktif saat ini.");
+            claimPromoBtn.setVisible(false);
+        }
+    }
+
+    private java.util.List<Promo> ambilSemuaPromoAktif() {
+        java.util.List<Promo> hasil = new java.util.ArrayList<>();
+        try {
+            for (Promo p : new PromoDAO().getAll()) {
+                if ("aktif".equalsIgnoreCase(p.getStatusPromo()) && !p.isHabis()) {
+                    hasil.add(p);
+                }
+            }
+            return hasil;
+        } catch (Exception ignored) {
+            for (Promo p : bloomspace.util.PromoDemoStore.getAll()) {
+                if ("aktif".equalsIgnoreCase(p.getStatusPromo()) && !p.isHabis()) {
+                    hasil.add(p);
+                }
+            }
+            return hasil;
         }
     }
 
@@ -253,50 +278,123 @@ public class MenuUtamaFrame extends JFrame {
         if (!SesiLogin.wajibLogin(this, this, "klaim promo")) {
             return;
         }
-        String kode = (promoAktif != null && promoAktif.getKodePromo() != null)
-                ? promoAktif.getKodePromo()
-                : "BLOOM15";
+
+        java.util.List<Promo> daftarAktif = ambilSemuaPromoAktif();
+        if (daftarAktif.isEmpty()) {
+            showInfoDialog("Promo", "Saat ini belum ada promo aktif yang bisa diklaim.");
+            return;
+        }
+
+        // Tampilkan semua promo aktif dari Admin supaya user bebas pilih (BLOOM20, BLOOM15, dll.)
+        JDialog dlg = new JDialog(this, "Pilih & Klaim Promo Aktif", true);
+        dlg.setSize(520, 420);
+        dlg.setLocationRelativeTo(this);
+        dlg.getContentPane().setBackground(BG_BLUSH);
+        dlg.setLayout(new BorderLayout(0, 12));
+
+        JPanel header = new JPanel();
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBackground(BG_BLUSH);
+        header.setBorder(new EmptyBorder(18, 22, 4, 22));
+        JLabel ttl = new JLabel("Promo Aktif dari BloomSpace");
+        ttl.setFont(new Font("Georgia", Font.BOLD, 20));
+        ttl.setForeground(ROSE_DEEP);
+        JLabel sub = new JLabel("Pilih promo yang ingin diklaim — potongan otomatis dipakai di Keranjang & Checkout.");
+        sub.setFont(FONT_BODY_SM);
+        sub.setForeground(TEXT_MUTED);
+        header.add(ttl);
+        header.add(Box.createVerticalStrut(3));
+        header.add(sub);
+        dlg.add(header, BorderLayout.NORTH);
+
+        JPanel listPanel = new JPanel();
+        listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
+        listPanel.setBackground(BG_BLUSH);
+        listPanel.setBorder(new EmptyBorder(6, 22, 18, 22));
+
+        for (Promo p : daftarAktif) {
+            RoundedPanel card = new RoundedPanel(16, CARD_WHITE, CARD_WHITE, PINK_BORDER);
+            card.setLayout(new BorderLayout(12, 0));
+            card.setBorder(new EmptyBorder(12, 16, 12, 16));
+            card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
+            card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            String teksDiskon = "nominal".equalsIgnoreCase(p.getJenisDiskon())
+                    ? formatRupiah((int) p.getNilaiDiskon())
+                    : ((long) p.getNilaiDiskon()) + "%";
+            boolean sedangDipakai = SesiLogin.getPromoDiklaim() != null
+                    && p.getKodePromo().equalsIgnoreCase(SesiLogin.getPromoDiklaim().getKodePromo());
+
+            JPanel info = new JPanel();
+            info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+            info.setOpaque(false);
+            JLabel namaLbl = new JLabel(p.getNamaPromo() + " (" + p.getKodePromo() + ")");
+            namaLbl.setFont(new Font("Georgia", Font.BOLD, 14));
+            namaLbl.setForeground(ROSE_DEEP);
+            JLabel detailLbl = new JLabel("Diskon " + teksDiskon
+                    + "  |  Min. beli " + formatRupiah((int) p.getMinPembelian())
+                    + "  |  Sisa " + PromoCountdownThread.formatDurasi(p.getSisaDetik()));
+            detailLbl.setFont(FONT_BODY_SM);
+            detailLbl.setForeground(TEXT_MUTED);
+            info.add(namaLbl);
+            info.add(Box.createVerticalStrut(4));
+            info.add(detailLbl);
+
+            RoundedButton pilihBtn = new RoundedButton(
+                    sedangDipakai ? "Aktif" : "Klaim",
+                    sedangDipakai ? PINK_TINT : ROSE_PRIMARY,
+                    ROSE_HOVER,
+                    sedangDipakai ? ROSE_DEEP : Color.WHITE,
+                    sedangDipakai ? PINK_BORDER : null,
+                    16
+            );
+            pilihBtn.setPreferredSize(new Dimension(84, 34));
+            pilihBtn.addActionListener(ev -> {
+                aktifkanPromo(p);
+                dlg.dispose();
+            });
+
+            card.add(info, BorderLayout.CENTER);
+            card.add(pilihBtn, BorderLayout.EAST);
+            listPanel.add(card);
+            listPanel.add(Box.createVerticalStrut(10));
+        }
+
+        JScrollPane sc = new JScrollPane(listPanel);
+        sc.setBorder(BorderFactory.createEmptyBorder());
+        sc.getViewport().setBackground(BG_BLUSH);
+        dlg.add(sc, BorderLayout.CENTER);
+        dlg.setVisible(true);
+    }
+
+    private void aktifkanPromo(Promo p) {
+        String kode = p.getKodePromo();
+        String namaPromo = p.getNamaPromo();
+        long durasi = Math.max(1, p.getSisaDetik());
 
         java.awt.datatransfer.StringSelection sel = new java.awt.datatransfer.StringSelection(kode);
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(sel, null);
 
-        if (promoSudahDiklaim) {
-            showInfoDialog("Promo Sudah Diklaim", "Kode promo " + claimedKode + " sudah aktif dan disalin ke clipboard!");
-            return;
-        }
-
-        long durasi = (promoAktif != null && !promoAktif.isHabis())
-                ? promoAktif.getSisaDetik()
-                : 8100;
-        String namaPromo = (promoAktif != null && promoAktif.getNamaPromo() != null)
-                ? promoAktif.getNamaPromo()
-                : "Promo Musim Bunga";
-
         promoSudahDiklaim = true;
         claimedKode = kode;
         claimedNama = namaPromo;
-        claimedPromoRef = promoAktif;
-        claimedSelesaiAt = (promoAktif != null && promoAktif.getTanggalSelesai() != null)
-                ? promoAktif.getTanggalSelesai()
+        claimedPromoRef = p;
+        claimedSelesaiAt = p.getTanggalSelesai() != null
+                ? p.getTanggalSelesai()
                 : java.time.LocalDateTime.now().plusSeconds(durasi);
 
-        claimPromoBtn.setVisible(false);
-
-        // Simpan promo yang diklaim ke SesiLogin agar otomatis memotong harga saat Checkout!
-        Promo objekPromo = promoAktif;
-        if (objekPromo == null) {
-            objekPromo = new Promo(1, kode, namaPromo, "persen", 15, 100000, 50000.0, 25,
-                    java.time.LocalDateTime.now().minusMinutes(1), claimedSelesaiAt, "aktif");
-        }
-        SesiLogin.setPromoDiklaim(objekPromo);
+        SesiLogin.setPromoDiklaim(p);
+        claimPromoBtn.setText("Pilih Promo");
+        claimPromoBtn.setVisible(true);
 
         String prefix = claimedNama + " (" + claimedKode + ") aktif! Berakhir dalam ";
         String expired = claimedNama + " (" + claimedKode + ")  |  Promo Habis";
-        mulaiThreadPromoBeranda(prefix, expired, durasi, claimedPromoRef);
+        mulaiThreadPromoBeranda(prefix, expired, durasi, p);
 
-        showInfoDialog("Promo Diklaim!",
-                "Kode promo " + kode + " berhasil diklaim & disalin ke clipboard.\n"
-                + "Countdown promo sekarang mulai berjalan di bar atas!");
+        showInfoDialog("Promo Berhasil Diklaim!",
+                "Promo " + namaPromo + " (" + kode + ") aktif & disalin ke clipboard.\n"
+                + "Min. pembelian: " + formatRupiah((int) p.getMinPembelian()) + ".\n"
+                + "Harga otomatis terpotong di Keranjang & Checkout!");
     }
 
     private void mulaiThreadPromoBeranda(String prefix, String expired, long durasi, Promo refPromo) {

@@ -59,6 +59,8 @@ public class TrackOrderFrame extends JFrame {
         content.setBorder(new EmptyBorder(26, 48, 36, 48));
 
         content.add(buatFormPencarian());
+        content.add(Box.createVerticalStrut(18));
+        content.add(buatPanelRiwayatUser());
         content.add(Box.createVerticalStrut(22));
 
         hasilContainer = new JPanel();
@@ -142,6 +144,100 @@ public class TrackOrderFrame extends JFrame {
         card.add(row);
         card.add(Box.createVerticalStrut(10));
         card.add(infoModeLabel);
+        return card;
+    }
+
+    private JPanel buatPanelRiwayatUser() {
+        PanelBulat card = new PanelBulat(20, TemaBloom.CARD_WHITE, TemaBloom.PINK_BORDER);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(new EmptyBorder(18, 24, 18, 24));
+        card.setMaximumSize(new Dimension(980, 260));
+        card.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel title = TemaBloom.buatLabel("Riwayat Pesanan Kamu (Klik untuk Lacak)",
+                TemaBloom.FONT_SECTION, TemaBloom.ROSE_DEEP);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(title);
+        card.add(Box.createVerticalStrut(10));
+
+        List<RingkasanPesanan> listUser = new ArrayList<>();
+        String namaLogin = bloomspace.util.SesiLogin.getNama();
+        int idLogin = bloomspace.util.SesiLogin.getIdPengguna();
+        try {
+            for (RingkasanPesanan rp : pesananDAO.getAll("semua")) {
+                boolean cocok = (idLogin > 0 && rp.getPesanan().getIdUser() == idLogin)
+                        || (namaLogin != null && rp.getNamaUser().equalsIgnoreCase(namaLogin));
+                if (cocok) {
+                    listUser.add(rp);
+                }
+            }
+            if (listUser.isEmpty()) {
+                // Tampilkan pesanan terbaru bila nama user checkout berbeda dengan nama akun
+                List<RingkasanPesanan> semua = pesananDAO.getAll("semua");
+                for (int i = 0; i < Math.min(5, semua.size()); i++) {
+                    listUser.add(semua.get(i));
+                }
+            }
+        } catch (SQLException e) {
+            listUser.addAll(PesananDemoStore.getAll("semua"));
+        }
+
+        if (listUser.isEmpty()) {
+            JLabel kosong = TemaBloom.buatLabel("Belum ada riwayat pesanan yang tersimpan.",
+                    TemaBloom.FONT_BODY, TemaBloom.TEXT_MUTED);
+            kosong.setAlignmentX(Component.LEFT_ALIGNMENT);
+            card.add(kosong);
+            return card;
+        }
+
+        JPanel listPanel = new JPanel();
+        listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
+        listPanel.setOpaque(false);
+
+        for (RingkasanPesanan rp : listUser) {
+            Pesanan p = rp.getPesanan();
+            PanelBulat row = new PanelBulat(14, TemaBloom.INPUT_BG, TemaBloom.PINK_BORDER);
+            row.setLayout(new BorderLayout(12, 0));
+            row.setBorder(new EmptyBorder(10, 14, 10, 14));
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            String tgl = p.getTanggalPesanan() != null ? FMT_DATE.format(p.getTanggalPesanan()) : "-";
+            JPanel info = new JPanel();
+            info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+            info.setOpaque(false);
+            info.add(TemaBloom.buatLabel(
+                    "#" + p.getIdPesanan() + "  -  " + rp.getNamaUser()
+                            + "  |  " + (p.getKategoriPesanan() != null ? p.getKategoriPesanan() : "Buket")
+                            + "  |  " + TemaBloom.formatRupiah(p.getTotalHarga()),
+                    TemaBloom.FONT_BOLD_SM, TemaBloom.ROSE_DEEP));
+            info.add(TemaBloom.buatLabel(
+                    "No. HP: " + rp.getNoHp() + "  |  " + tgl
+                            + "  |  Status: " + formatLabelStatus(p.getStatusPesanan()),
+                    TemaBloom.FONT_SMALL, TemaBloom.TEXT_MUTED));
+
+            TombolBulat btn = new TombolBulat("Lacak", TemaBloom.PINK_TINT, TemaBloom.ROSE_PRIMARY,
+                    TemaBloom.ROSE_DEEP, TemaBloom.PINK_BORDER, 14);
+            btn.setPreferredSize(new Dimension(80, 30));
+            btn.setFont(TemaBloom.FONT_BOLD_SM);
+            btn.addActionListener(e -> {
+                idPesananField.setText(String.valueOf(p.getIdPesanan()));
+                noHpField.setText(rp.getNoHp());
+                cariPesanan();
+            });
+
+            row.add(info, BorderLayout.CENTER);
+            row.add(btn, BorderLayout.EAST);
+            listPanel.add(row);
+            listPanel.add(Box.createVerticalStrut(6));
+        }
+
+        JScrollPane sp = new JScrollPane(listPanel);
+        sp.setBorder(BorderFactory.createEmptyBorder());
+        sp.getViewport().setBackground(TemaBloom.CARD_WHITE);
+        sp.setPreferredSize(new Dimension(900, Math.min(180, listUser.size() * 64)));
+        sp.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(sp);
         return card;
     }
 

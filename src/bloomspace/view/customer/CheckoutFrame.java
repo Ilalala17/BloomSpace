@@ -293,6 +293,28 @@ public class CheckoutFrame extends JFrame {
         panel.add(new JSeparator());
         panel.add(Box.createVerticalStrut(14));
 
+        panel.add(Box.createVerticalStrut(10));
+        JPanel promoRow = new JPanel(new BorderLayout(6, 0));
+        promoRow.setOpaque(false);
+        promoRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        promoRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        JTextField inputKodePromo = TemaBloom.buatTextField("Kode promo (contoh: BLOOM20)");
+        Promo promoSaatIni = SesiLogin.getPromoDiklaim();
+        if (promoSaatIni != null) {
+            inputKodePromo.setText(promoSaatIni.getKodePromo());
+        }
+        TombolBulat btnPakaiPromo = new TombolBulat("Pakai", TemaBloom.PINK_TINT,
+                TemaBloom.ROSE_PRIMARY, TemaBloom.ROSE_DEEP, TemaBloom.PINK_BORDER, 14);
+        btnPakaiPromo.setPreferredSize(new Dimension(72, 32));
+        btnPakaiPromo.setFont(TemaBloom.FONT_BOLD_SM);
+        btnPakaiPromo.addActionListener(e -> terapkanKodePromo(inputKodePromo.getText().trim()));
+        promoRow.add(inputKodePromo, BorderLayout.CENTER);
+        promoRow.add(btnPakaiPromo, BorderLayout.EAST);
+        panel.add(labelForm("Kode Promo (opsional)"));
+        panel.add(Box.createVerticalStrut(4));
+        panel.add(promoRow);
+        panel.add(Box.createVerticalStrut(10));
+
         labelSubtotal = buatLabelRingkasan();
         labelOngkir = buatLabelRingkasan();
         JLabel labelPromo = buatLabelRingkasan();
@@ -407,6 +429,49 @@ public class CheckoutFrame extends JFrame {
         baris.add(nilai, BorderLayout.EAST);
 
         return baris;
+    }
+
+    private void terapkanKodePromo(String kodeInput) {
+        if (kodeInput.isEmpty()) {
+            SesiLogin.clearPromoDiklaim();
+            perbaruiRingkasan();
+            return;
+        }
+        Promo ditemukan = null;
+        try {
+            ditemukan = new bloomspace.dao.PromoDAO().findByKode(kodeInput);
+        } catch (Exception ignored) {
+            for (Promo p : bloomspace.util.PromoDemoStore.getAll()) {
+                if (kodeInput.equalsIgnoreCase(p.getKodePromo())) {
+                    ditemukan = p;
+                    break;
+                }
+            }
+        }
+        if (ditemukan == null) {
+            JOptionPane.showMessageDialog(this, "Kode promo \"" + kodeInput + "\" tidak ditemukan.",
+                    "Kode Promo", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (ditemukan.isHabis() || !"aktif".equalsIgnoreCase(ditemukan.getStatusPromo())) {
+            JOptionPane.showMessageDialog(this, "Promo \"" + ditemukan.getKodePromo() + "\" sudah habis atau nonaktif.",
+                    "Promo Habis", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        double subtotal = keranjang.hitungTotal();
+        if (subtotal < ditemukan.getMinPembelian()) {
+            JOptionPane.showMessageDialog(this,
+                    "Minimal pembelian untuk promo " + ditemukan.getKodePromo() + " adalah "
+                            + TemaBloom.formatRupiah(ditemukan.getMinPembelian()) + ".",
+                    "Belum Memenuhi Syarat", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        SesiLogin.setPromoDiklaim(ditemukan);
+        perbaruiRingkasan();
+        JOptionPane.showMessageDialog(this,
+                "Promo " + ditemukan.getKodePromo() + " berhasil diterapkan! Potongan: "
+                        + TemaBloom.formatRupiah(ditemukan.hitungDiskon(subtotal)),
+                "Promo Diterapkan", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private double hitungPotonganPromo(double subtotal) {

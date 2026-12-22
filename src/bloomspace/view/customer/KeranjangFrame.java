@@ -292,9 +292,22 @@ public class KeranjangFrame extends JFrame {
     }
 
     private void perbaruiTotal() {
-        double total = keranjang.hitungTotal();
+        double subtotal = keranjang.hitungTotal();
+        double potongan = 0;
+        String infoPromo = "";
+        bloomspace.model.Promo p = SesiLogin.getPromoDiklaim();
+        if (p != null && !p.isHabis()) {
+            potongan = p.hitungDiskon(subtotal);
+            if (potongan > 0) {
+                infoPromo = "  |  Promo " + p.getKodePromo() + ": - " + TemaBloom.formatRupiah(potongan);
+            } else if (subtotal > 0 && subtotal < p.getMinPembelian()) {
+                infoPromo = "  |  Min. beli " + TemaBloom.formatRupiah(p.getMinPembelian())
+                        + " utk " + p.getKodePromo();
+            }
+        }
+        double total = Math.max(0, subtotal - potongan);
         labelTotal.setText(TemaBloom.formatRupiah(total));
-        labelJumlah.setText("Total " + keranjang.jumlahItem() + " item");
+        labelJumlah.setText("Total " + keranjang.jumlahItem() + " item" + infoPromo);
         if (tombolCheckout != null) {
             tombolCheckout.setEnabled(!keranjang.isEmpty());
         }
