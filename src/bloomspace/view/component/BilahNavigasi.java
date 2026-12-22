@@ -87,7 +87,7 @@ public final class BilahNavigasi {
                 asal.dispose();
             }
         }));
-        menu.add(tombolNav("Chat", "chat".equals(halamanAktif), () -> {
+        menu.add(tombolNav("Chat Admin", "chat".equals(halamanAktif), () -> {
             if (!"chat".equals(halamanAktif)) {
                 if (!SesiLogin.wajibLogin(asal, null, "chat admin")) {
                     return;

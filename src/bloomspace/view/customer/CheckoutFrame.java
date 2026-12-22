@@ -8,9 +8,11 @@ import bloomspace.model.Keranjang;
 import bloomspace.model.MetodePembayaran;
 import bloomspace.model.Pembayaran;
 import bloomspace.model.Pesanan;
+import bloomspace.model.Promo;
 import bloomspace.model.StatusPesanan;
 import bloomspace.model.User;
 import bloomspace.util.SesiKeranjang;
+import bloomspace.util.SesiLogin;
 import bloomspace.view.component.BilahNavigasi;
 import bloomspace.view.component.PanelBulat;
 import bloomspace.view.component.TemaBloom;
@@ -293,6 +295,9 @@ public class CheckoutFrame extends JFrame {
 
         labelSubtotal = buatLabelRingkasan();
         labelOngkir = buatLabelRingkasan();
+        JLabel labelPromo = buatLabelRingkasan();
+        labelPromo.setName("labelPromo");
+        labelPromo.setForeground(TemaBloom.GREEN_FG);
         labelTotal = TemaBloom.buatLabel(
                 "",
                 new Font("SansSerif", Font.BOLD, 21),
@@ -300,6 +305,8 @@ public class CheckoutFrame extends JFrame {
         );
 
         panel.add(barisRingkasan("Subtotal", labelSubtotal));
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(barisRingkasan("Potongan Promo", labelPromo));
         panel.add(Box.createVerticalStrut(10));
         panel.add(barisRingkasan("Ongkir", labelOngkir));
         panel.add(Box.createVerticalStrut(12));
@@ -402,17 +409,48 @@ public class CheckoutFrame extends JFrame {
         return baris;
     }
 
+    private double hitungPotonganPromo(double subtotal) {
+        Promo promo = SesiLogin.getPromoDiklaim();
+        if (promo == null || promo.isHabis()) {
+            return 0;
+        }
+        return promo.hitungDiskon(subtotal);
+    }
+
+    private JLabel cariLabelPromo(Container root) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof JLabel && "labelPromo".equals(c.getName())) {
+                return (JLabel) c;
+            }
+            if (c instanceof Container) {
+                JLabel found = cariLabelPromo((Container) c);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     private void perbaruiRingkasan() {
         double subtotal = keranjang.hitungTotal();
+        double potonganPromo = hitungPotonganPromo(subtotal);
 
         boolean diantar = comboPengiriman != null
                 && "Diantar".equals(comboPengiriman.getSelectedItem());
 
         double ongkir = diantar ? ONGKIR_DIANTAR : 0;
-        double total = subtotal + ongkir;
+        double total = Math.max(0, subtotal - potonganPromo + ongkir);
 
         if (labelSubtotal != null) {
             labelSubtotal.setText(TemaBloom.formatRupiah(subtotal));
+            JLabel lblPromo = cariLabelPromo(getContentPane());
+            if (lblPromo != null) {
+                Promo p = SesiLogin.getPromoDiklaim();
+                lblPromo.setText(potonganPromo > 0 && p != null
+                        ? "- " + TemaBloom.formatRupiah(potonganPromo) + " (" + p.getKodePromo() + ")"
+                        : "Rp 0");
+            }
             labelOngkir.setText(
                     ongkir == 0
                             ? "Dikonfirmasi admin"
@@ -546,7 +584,9 @@ public class CheckoutFrame extends JFrame {
             );
 
             double subtotal = keranjang.hitungTotal();
+            double potonganPromo = hitungPotonganPromo(subtotal);
             double ongkir = diantar ? ONGKIR_DIANTAR : 0;
+            double totalAkhir = Math.max(0, subtotal - potonganPromo + ongkir);
 
             MetodePembayaran metode =
                     (MetodePembayaran) comboPembayaran.getSelectedItem();
@@ -555,10 +595,10 @@ public class CheckoutFrame extends JFrame {
             pembayaran.pilihMetodePembayaran(metode);
             pembayaran.setSubtotalProduk(subtotal);
             pembayaran.setOngkir(ongkir);
-            pembayaran.setPotonganPromo(0);
+            pembayaran.setPotonganPromo(potonganPromo);
             pembayaran.setBiayaAksesoris(0);
             pembayaran.setBiayaPembungkus(0);
-            pembayaran.setJumlahBayar(subtotal + ongkir);
+            pembayaran.setJumlahBayar(totalAkhir);
 
             int idPesanan = new PesananDAO().simpanCheckout(
                     user,
@@ -577,8 +617,9 @@ public class CheckoutFrame extends JFrame {
                     "Pesanan berhasil disimpan!\n\n"
                             + "Nomor Pesanan: " + nomorPesanan + "\n"
                             + "Nama: " + nama + "\n"
+                            + (potonganPromo > 0 ? "Potongan Promo: - " + TemaBloom.formatRupiah(potonganPromo) + "\n" : "")
                             + "Total: "
-                            + TemaBloom.formatRupiah(subtotal + ongkir)
+                            + TemaBloom.formatRupiah(totalAkhir)
                             + "\n\nTerima kasih sudah memesan di BloomSpace.",
                     "Pesanan Berhasil",
                     JOptionPane.INFORMATION_MESSAGE

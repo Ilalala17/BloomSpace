@@ -1,5 +1,6 @@
 package bloomspace.util;
 
+import bloomspace.model.Promo;
 import bloomspace.view.LoginFrame;
 import bloomspace.view.MenuUtamaFrame;
 
@@ -7,26 +8,38 @@ import javax.swing.JOptionPane;
 import java.awt.Component;
 
 /**
- * Menyimpan status sesi login selama aplikasi berjalan.
+ * Menyimpan status sesi login dan promo yang diklaim selama aplikasi berjalan.
  * Digunakan untuk membatasi fitur pemesanan, custom bouquet, keranjang,
  * klaim promo, dan lacak pesanan agar hanya bisa diakses setelah login.
  */
 public final class SesiLogin {
 
+    private static int idPengguna;
     private static String nama;
     private static String role; // "USER" atau "ADMIN"
+    private static Promo promoDiklaim;
 
     private SesiLogin() {
     }
 
     public static void login(String namaPengguna, String rolePengguna) {
+        login(0, namaPengguna, rolePengguna);
+    }
+
+    public static void login(int id, String namaPengguna, String rolePengguna) {
+        idPengguna = id;
         nama = namaPengguna;
         role = rolePengguna;
     }
 
     public static void logout() {
+        idPengguna = 0;
         nama = null;
         role = null;
+    }
+
+    public static int getIdPengguna() {
+        return idPengguna;
     }
 
     public static boolean isLoggedIn() {
@@ -43,6 +56,18 @@ public final class SesiLogin {
 
     public static boolean isAdmin() {
         return isLoggedIn() && "ADMIN".equalsIgnoreCase(role);
+    }
+
+    public static Promo getPromoDiklaim() {
+        return promoDiklaim;
+    }
+
+    public static void setPromoDiklaim(Promo promo) {
+        promoDiklaim = promo;
+    }
+
+    public static void clearPromoDiklaim() {
+        promoDiklaim = null;
     }
 
     /**

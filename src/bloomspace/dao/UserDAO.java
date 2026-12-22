@@ -1,6 +1,7 @@
 package bloomspace.dao;
 
 import bloomspace.model.User;
+import bloomspace.util.KoneksiDatabase;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -41,6 +42,25 @@ public class UserDAO {
 
     public User findOrCreate(Connection connection, User user) throws SQLException {
         User tersimpan = findByNoHp(connection, user.getNoHp());
+        if (tersimpan == null && user.getEmail() != null && !user.getEmail().isBlank()) {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT id_user, nama_user, email, password, no_hp, alamat "
+                            + "FROM user WHERE LOWER(email) = LOWER(?) ORDER BY id_user LIMIT 1")) {
+                ps.setString(1, user.getEmail().trim());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return new User(
+                                rs.getInt("id_user"),
+                                rs.getString("nama_user"),
+                                rs.getString("email"),
+                                rs.getString("password"),
+                                rs.getString("no_hp"),
+                                rs.getString("alamat")
+                        );
+                    }
+                }
+            }
+        }
         if (tersimpan != null) {
             if (user.getAlamat() != null && !user.getAlamat().isBlank()) {
                 try (PreparedStatement statement = connection.prepareStatement(
@@ -80,5 +100,60 @@ public class UserDAO {
             }
         }
         return user;
+    }
+
+    public User login(String identifier, String password) throws SQLException {
+        if (identifier == null || identifier.isBlank() || password == null || password.isBlank()) {
+            return null;
+        }
+        String sql = "SELECT id_user, nama_user, email, password, no_hp, alamat FROM user "
+                + "WHERE (LOWER(email) = LOWER(?) OR LOWER(nama_user) = LOWER(?)) "
+                + "AND password = ? LIMIT 1";
+        try (Connection connection = KoneksiDatabase.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, identifier.trim());
+            statement.setString(2, identifier.trim());
+            statement.setString(3, password);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    return new User(
+                            rs.getInt("id_user"),
+                            rs.getString("nama_user"),
+                            rs.getString("email"),
+                            rs.getString("password"),
+                            rs.getString("no_hp"),
+                            rs.getString("alamat")
+                    );
+                }
+            }
+        }
+        return null;
+    }
+
+    public User register(String nama, String email, String password) throws SQLException {
+        String cekSql = "SELECT id_user FROM user WHERE LOWER(email) = LOWER(?) LIMIT 1";
+        try (Connection connection = KoneksiDatabase.getConnection()) {
+            try (PreparedStatement cek = connection.prepareStatement(cekSql)) {
+                cek.setString(1, email.trim());
+                try (ResultSet rs = cek.executeQuery()) {
+                    if (rs.next()) {
+                        throw new SQLException("Email sudah terdaftar.");
+                    }
+                }
+            }
+            String sql = "INSERT INTO user (nama_user, email, password) VALUES (?, ?, ?)";
+            try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, nama.trim());
+                ps.setString(2, email.trim());
+                ps.setString(3, password);
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        return new User(keys.getInt(1), nama.trim(), email.trim(), password, null, null);
+                    }
+                }
+            }
+        }
+        throw new SQLException("Gagal mendaftarkan user.");
     }
 }

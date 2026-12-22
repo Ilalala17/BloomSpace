@@ -348,3 +348,6 @@ INSERT INTO `buket_jadi` (`id_admin`, `nama_buket`, `deskripsi`, `harga`, `stok`
 (NULL, 'Tulip Mix Pastel', 'Campuran tulip pink dan putih, baby breath, wrapping kertas korea pastel.', 225000.00, 7),
 (NULL, 'Mix Bloom Signature', 'Perpaduan mawar, lily, dan anyelir pilihan dengan wrapping kertas premium.', 245000.00, 6),
 (NULL, 'Mix Bloom Deluxe', 'Buket campuran bunga musiman dengan wrapping kertas premium dan pita satin.', 285000.00, 4);
+
+INSERT INTO `promo` (`kode_promo`, `nama_promo`, `jenis_diskon`, `nilai_diskon`, `min_pembelian`, `maks_diskon`, `kuota`, `tanggal_mulai`, `tanggal_selesai`, `status_promo`) VALUES
+('BLOOM15', 'Promo Musim Bunga', 'persen', 15.00, 100000.00, 50000.00, 25, NOW(), DATE_ADD(NOW(), INTERVAL 3 DAY), 'aktif');

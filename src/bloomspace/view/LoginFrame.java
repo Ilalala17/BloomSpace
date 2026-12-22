@@ -1,5 +1,9 @@
 package bloomspace.view;
 
+import bloomspace.dao.AdminDAO;
+import bloomspace.dao.UserDAO;
+import bloomspace.model.Admin;
+import bloomspace.model.User;
 import bloomspace.util.SesiLogin;
 import bloomspace.view.admin.DashboardAdminFrame;
 
@@ -450,14 +454,32 @@ public class LoginFrame extends JFrame {
         }
 
         if (activeRole == Role.USER) {
-            String[] account = DEMO_USERS.get(id);
-            if (account == null || !account[0].equals(pass)) {
+            String displayName = null;
+            int idUser = 0;
+            try {
+                User uDb = new UserDAO().login(id, pass);
+                if (uDb != null) {
+                    displayName = uDb.getNamaUser();
+                    idUser = uDb.getIdUser();
+                } else {
+                    String[] demo = DEMO_USERS.get(id);
+                    if (demo != null && demo[0].equals(pass)) {
+                        displayName = demo[1];
+                    }
+                }
+            } catch (Exception e) {
+                String[] demo = DEMO_USERS.get(id);
+                if (demo != null && demo[0].equals(pass)) {
+                    displayName = demo[1];
+                }
+            }
+
+            if (displayName == null) {
                 errorLabel.setText("Email/username atau password user tidak sesuai.");
                 return;
             }
 
-            String displayName = account[1];
-            SesiLogin.login(displayName, "USER");
+            SesiLogin.login(idUser, displayName, "USER");
             errorLabel.setText(" ");
             JOptionPane.showMessageDialog(
                 this,
@@ -471,14 +493,33 @@ public class LoginFrame extends JFrame {
             }
             dispose();
         } else {
-            String[] account = DEMO_ADMINS.get(id);
-            if (account == null || !account[0].equals(pass)) {
+            String adminName = null;
+            int idAdmin = 0;
+            try {
+                AdminDAO adminDAO = new AdminDAO();
+                Admin aDb = adminDAO.login(id, pass);
+                if (aDb != null) {
+                    adminName = aDb.getNamaAdmin();
+                    idAdmin = aDb.getIdAdmin();
+                } else if (!adminDAO.adaAdminDiDatabase()) {
+                    String[] demo = DEMO_ADMINS.get(id);
+                    if (demo != null && demo[0].equals(pass)) {
+                        adminName = demo[1];
+                    }
+                }
+            } catch (Exception e) {
+                String[] demo = DEMO_ADMINS.get(id);
+                if (demo != null && demo[0].equals(pass)) {
+                    adminName = demo[1];
+                }
+            }
+
+            if (adminName == null) {
                 errorLabel.setText("Username atau password admin tidak sesuai.");
                 return;
             }
 
-            String adminName = account[1];
-            SesiLogin.login(adminName, "ADMIN");
+            SesiLogin.login(idAdmin, adminName, "ADMIN");
             errorLabel.setText(" ");
             new DashboardAdminFrame(adminName).setVisible(true);
             dispose();
@@ -541,6 +582,15 @@ public class LoginFrame extends JFrame {
             if (nama.isEmpty() || email.isEmpty() || pass.length() < 4) {
                 regError.setText("Lengkapi semua field (password min. 4 karakter).");
                 return;
+            }
+            try {
+                new UserDAO().register(nama, email, pass);
+            } catch (java.sql.SQLException ex) {
+                if (ex.getMessage() != null && ex.getMessage().toLowerCase().contains("terdaftar")) {
+                    regError.setText("Email sudah terdaftar di database.");
+                    return;
+                }
+                // Bila MySQL belum aktif, simpan ke akun demo sementara
             }
             DEMO_USERS.put(email, new String[]{pass, nama});
             identifierField.setText(email);

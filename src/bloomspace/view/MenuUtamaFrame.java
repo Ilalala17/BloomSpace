@@ -282,6 +282,14 @@ public class MenuUtamaFrame extends JFrame {
 
         claimPromoBtn.setVisible(false);
 
+        // Simpan promo yang diklaim ke SesiLogin agar otomatis memotong harga saat Checkout!
+        Promo objekPromo = promoAktif;
+        if (objekPromo == null) {
+            objekPromo = new Promo(1, kode, namaPromo, "persen", 15, 100000, 50000.0, 25,
+                    java.time.LocalDateTime.now().minusMinutes(1), claimedSelesaiAt, "aktif");
+        }
+        SesiLogin.setPromoDiklaim(objekPromo);
+
         String prefix = claimedNama + " (" + claimedKode + ") aktif! Berakhir dalam ";
         String expired = claimedNama + " (" + claimedKode + ")  |  Promo Habis";
         mulaiThreadPromoBeranda(prefix, expired, durasi, claimedPromoRef);
@@ -294,6 +302,7 @@ public class MenuUtamaFrame extends JFrame {
     private void mulaiThreadPromoBeranda(String prefix, String expired, long durasi, Promo refPromo) {
         stopPromoThread();
         promoThread = new PromoCountdownThread(promoLabel, prefix, expired, durasi, () -> {
+            SesiLogin.clearPromoDiklaim();
             if (refPromo != null) {
                 try {
                     new PromoDAO().tandaiHabis(refPromo.getIdPromo());

@@ -50,20 +50,25 @@ public class PesananDAO {
                 }
                 pesanan.hitungTotalHarga();
 
-                int idPesanan = insertPesanan(connection, pesanan);
+                int idPesanan = insertPesanan(connection, pesanan, pembayaran.getPotonganPromo());
                 pesanan.setIdPesanan(idPesanan);
 
                 new DetailPesananDAO().insertAll(connection, idPesanan, pesanan.getDaftarDetail());
                 new PembayaranDAO().insert(connection, idPesanan, pembayaran);
                 insertMemilihBunga(connection, idPesanan, daftarItem);
+                kurangiStokDanSimpanMemesan(connection, idPesanan, daftarItem);
 
+                double totalAkhir = Math.max(0, pesanan.getTotalHarga() - pembayaran.getPotonganPromo());
                 RiwayatStatusPesanan awal = new RiwayatStatusPesanan(
                         idPesanan,
                         null,
                         pesanan.getStatusPesanan(),
-                        pesanan.getTotalHarga(),
-                        "Pesanan berhasil dibuat oleh pelanggan."
+                        totalAkhir,
+                        pembayaran.getPotonganPromo() > 0
+                                ? "Pesanan berhasil dibuat dengan potongan promo."
+                                : "Pesanan berhasil dibuat oleh pelanggan."
                 );
+                awal.setPotonganPromo(pembayaran.getPotonganPromo());
                 new RiwayatStatusPesananDAO().insert(connection, awal);
 
                 connection.commit();
@@ -77,7 +82,7 @@ public class PesananDAO {
         }
     }
 
-    private int insertPesanan(Connection connection, Pesanan pesanan) throws SQLException {
+    private int insertPesanan(Connection connection, Pesanan pesanan, double potonganPromo) throws SQLException {
         String sql = "INSERT INTO pesanan (id_user, tanggal_pesan, kategori_pesanan, total_harga, "
                 + "status_pesanan, catatan, potongan_nominal) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(
@@ -85,10 +90,10 @@ public class PesananDAO {
             statement.setInt(1, pesanan.getIdUser());
             statement.setTimestamp(2, new Timestamp(pesanan.getTanggalPesanan().getTime()));
             statement.setString(3, pesanan.getKategoriPesanan());
-            statement.setDouble(4, pesanan.getTotalHarga());
+            statement.setDouble(4, Math.max(0, pesanan.getTotalHarga() - potonganPromo));
             statement.setString(5, pesanan.getStatusPesanan());
             statement.setString(6, pesanan.getCatatan());
-            statement.setDouble(7, 0);
+            statement.setDouble(7, Math.max(0, potonganPromo));
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -129,6 +134,60 @@ public class PesananDAO {
                 statement.setInt(2, entry.getKey());
                 statement.setInt(3, entry.getValue());
                 statement.executeUpdate();
+            }
+        }
+    }
+
+    /**
+     * Mengurangi stok `buket_jadi` (dan mencatat relasi `memesan`) serta
+     * mengurangi stok `bunga` setelah checkout berhasil dalam transaksi JDBC.
+     */
+    private void kurangiStokDanSimpanMemesan(Connection connection, int idPesanan,
+                                             List<ItemKeranjang> daftarItem) throws SQLException {
+        if (daftarItem == null || daftarItem.isEmpty()) {
+            return;
+        }
+        String sqlMemesan = "INSERT INTO memesan (id_pesanan, id_buket, jumlah_buket) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE jumlah_buket = jumlah_buket + VALUES(jumlah_buket)";
+        String sqlKurangiBuket = "UPDATE buket_jadi SET stok = stok - ? WHERE id_buket = ? AND stok >= ?";
+        String sqlKurangiBunga = "UPDATE bunga SET stok = stok - ? WHERE id_bunga = ? AND stok >= ?";
+
+        for (ItemKeranjang item : daftarItem) {
+            if (!item.isCustom()) {
+                int idBuket = item.getIdReferensi();
+                int qty = Math.max(1, item.getJumlah());
+                if (idBuket > 0) {
+                    try (PreparedStatement ps = connection.prepareStatement(sqlKurangiBuket)) {
+                        ps.setInt(1, qty);
+                        ps.setInt(2, idBuket);
+                        ps.setInt(3, qty);
+                        if (ps.executeUpdate() == 0) {
+                            throw new SQLException("Stok buket \"" + item.getNamaItem() + "\" tidak mencukupi.");
+                        }
+                    }
+                    try (PreparedStatement ps = connection.prepareStatement(sqlMemesan)) {
+                        ps.setInt(1, idPesanan);
+                        ps.setInt(2, idBuket);
+                        ps.setInt(3, qty);
+                        ps.executeUpdate();
+                    }
+                }
+            } else {
+                for (DetailPemilihanBunga detail : item.getDetailBunga()) {
+                    if (detail.getBunga() == null || detail.getJumlahTangkai() <= 0) {
+                        continue;
+                    }
+                    int totalTangkai = detail.getJumlahTangkai() * Math.max(1, item.getJumlah());
+                    try (PreparedStatement ps = connection.prepareStatement(sqlKurangiBunga)) {
+                        ps.setInt(1, totalTangkai);
+                        ps.setInt(2, detail.getBunga().getIdBunga());
+                        ps.setInt(3, totalTangkai);
+                        if (ps.executeUpdate() == 0) {
+                            throw new SQLException("Stok bunga \"" + detail.getBunga().getTipeBunga()
+                                    + " " + detail.getBunga().getWarnaBunga() + "\" tidak mencukupi.");
+                        }
+                    }
+                }
             }
         }
     }

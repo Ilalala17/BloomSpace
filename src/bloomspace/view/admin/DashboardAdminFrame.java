@@ -146,6 +146,7 @@ public class DashboardAdminFrame extends JFrame {
         RoundedButton logoutBtn = new RoundedButton("Keluar", ROSE_PRIMARY, ROSE_HOVER, Color.WHITE, null, 18);
         logoutBtn.setPreferredSize(new Dimension(84, 34));
         logoutBtn.addActionListener(e -> {
+            bloomspace.util.SesiLogin.logout();
             new LoginAdminFrame().setVisible(true);
             dispose();
         });
