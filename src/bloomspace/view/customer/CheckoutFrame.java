@@ -612,7 +612,8 @@ public class CheckoutFrame extends JFrame {
             String nomorPesanan = "BS-"
                     + new DecimalFormat("00000").format(idPesanan);
 
-            JOptionPane.showMessageDialog(
+            Object[] opsi = {"Kembali ke Beranda", "Lacak Pesanan"};
+            int pilihArah = JOptionPane.showOptionDialog(
                     this,
                     "Pesanan berhasil disimpan!\n\n"
                             + "Nomor Pesanan: " + nomorPesanan + "\n"
@@ -622,9 +623,18 @@ public class CheckoutFrame extends JFrame {
                             + TemaBloom.formatRupiah(totalAkhir)
                             + "\n\nTerima kasih sudah memesan di BloomSpace.",
                     "Pesanan Berhasil",
-                    JOptionPane.INFORMATION_MESSAGE
+                    JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.INFORMATION_MESSAGE,
+                    null,
+                    opsi,
+                    opsi[0]
             );
 
+            if (pilihArah == 1) {
+                new TrackOrderFrame().setVisible(true);
+            } else {
+                new bloomspace.view.MenuUtamaFrame().setVisible(true);
+            }
             dispose();
 
         } catch (SQLException e) {
